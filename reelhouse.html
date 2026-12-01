@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ReelHouseGens – Faceless reels on autopilot</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Inter:wght@400;500&display=swap">
+<style>
+:root{--bg:#f6f7fb;--surface:#fff;--ink:#14162b;--mute:#5b5f7a;--line:#e1e3ef;--acc:#3b5bff;--acc-ink:#fff;--hot:#ff6b5e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1120;--surface:#181b30;--ink:#eef0ff;--mute:#9a9fc2;--line:#2a2e4d;--acc:#7b92ff;--acc-ink:#0f1120;--hot:#ff8a7e}}
+:root[data-theme="dark"]{--bg:#0f1120;--surface:#181b30;--ink:#eef0ff;--mute:#9a9fc2;--line:#2a2e4d;--acc:#7b92ff;--acc-ink:#0f1120;--hot:#ff8a7e}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:'Bricolage Grotesque',Inter,sans-serif;line-height:1.08;margin:0}
+a{color:inherit}.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.logo{font:800 22px 'Bricolage Grotesque',sans-serif;text-decoration:none}
+.btn{display:inline-block;background:var(--acc);color:var(--acc-ink);border:0;border-radius:10px;padding:12px 20px;font:600 15px Inter,sans-serif;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center;padding:36px 0 56px}
+.hero h1{font-size:clamp(36px,6vw,62px);font-weight:800;letter-spacing:-.02em}
+.hero p{color:var(--mute);font-size:18px;max-width:46ch;margin:18px 0 26px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.phone{justify-self:center;width:250px;aspect-ratio:9/16;border-radius:28px;background:#0b0d1c;border:6px solid var(--ink);position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:16px;color:#fff}
+.phone .bg{position:absolute;inset:0;transition:background .4s}
+.phone .cap{position:relative;font:800 22px/1.15 'Bricolage Grotesque',sans-serif;text-shadow:0 2px 8px #000a;margin-bottom:10px}
+.phone .meta{position:relative;font-size:12px;opacity:.85}
+.bar{position:relative;height:4px;background:#fff4;border-radius:4px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#fff}
+section{padding:44px 0}h2{font-size:clamp(28px,4vw,40px);font-weight:800;margin-bottom:8px}.sub{color:var(--mute);margin:0 0 24px}
+.niches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.niche{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;cursor:pointer;color:var(--ink);font:600 15px Inter,sans-serif}
+.niche small{display:block;color:var(--mute);font-weight:400;margin-top:2px}
+.niche[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:s}
+.step{border-top:3px solid var(--acc);padding-top:14px}.step h3{font-size:22px;margin-bottom:6px}.step p{color:var(--mute);margin:0}
+.car{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px;text-align:center}
+.car blockquote{margin:0 0 12px;font:600 21px/1.35 'Bricolage Grotesque',sans-serif}.car cite{color:var(--mute);font-style:normal}
+.dots{margin-top:16px;display:flex;gap:8px;justify-content:center}.dots button{width:12px;height:12px;border-radius:50%;border:0;background:var(--line);cursor:pointer;padding:0}.dots button[aria-current="true"]{background:var(--acc)}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}.plan.pop{border-color:var(--acc)}
+.plan b{font:800 30px 'Bricolage Grotesque',sans-serif}.plan ul{padding-left:18px;color:var(--mute);margin:10px 0 16px}
+footer{padding:30px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+.hero{position:relative}.hero::before{content:'';position:absolute;inset:-40px -20px auto;height:380px;z-index:-1;background:radial-gradient(60% 70% at 75% 30%,color-mix(in srgb,var(--acc) 28%,transparent),transparent),radial-gradient(40% 60% at 90% 70%,color-mix(in srgb,var(--hot) 24%,transparent),transparent)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:-8px 0 22px}.chips span{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 14px;font-weight:600;font-size:14px}
+.styles,.why{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.st h3,.why h3{font-size:20px;margin:10px 0 4px}.st p,.why p{color:var(--mute);margin:0;font-size:15px}
+.mock{aspect-ratio:9/14;border-radius:16px;display:flex;align-items:flex-end;padding:12px;color:#fff;font:800 20px/1.1 'Bricolage Grotesque',sans-serif;text-shadow:0 2px 8px #000a}
+.m1{background:linear-gradient(160deg,#1b1b2f,#7a1f3d)}.m2{background:linear-gradient(160deg,#00c6ff,#3b5bff)}.m3{background:linear-gradient(160deg,#f7971e,#ff3d54)}.m4{background:linear-gradient(160deg,#11998e,#7b2ff7)}
+.why>div{border-left:3px solid var(--hot);padding-left:14px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.steps,.plans{grid-template-columns:1fr}.styles,.why{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav><a class="logo" href="#top">ReelHouseGens</a><a class="btn" href="#plans">Start free</a></nav>
+<header class="hero" id="top">
+<div>
+<h1>Post daily reels without ever showing your face.</h1>
+<p>Pick a niche. ReelHouseGens writes the script, voices it, adds visuals and captions, and posts it for you.</p>
+<div class="chips"><span>TikTok</span><span>Instagram Reels</span><span>YouTube Shorts</span></div>
+<div class="row"><a class="btn" href="#plans">Make my first reel</a><a class="btn ghost" href="#niches">Try a niche</a></div>
+</div>
+<div class="phone" aria-live="polite"><div class="bg" id="pbg"></div><div class="cap" id="pcap"></div><div class="meta" id="pmeta"></div><div class="bar"><i id="pbar"></i></div></div>
+</header>
+
+<section id="niches">
+<h2>Choose a niche, watch it generate</h2>
+<p class="sub">Tap a card to preview a sample reel script.</p>
+<div class="niches" id="nl"></div>
+</section>
+
+<section>
+<h2>Reel styles that already win</h2>
+<p class="sub">Pick a style, ReelHouseGens builds it in your niche.</p>
+<div class="styles">
+<div class="st"><div class="mock m1"><b>I found out why…</b></div><h3>Story time</h3><p>Hook line, calm voiceover, big captions over looping footage.</p></div>
+<div class="st"><div class="mock m2"><b>Did you know?</b></div><h3>Fun fact</h3><p>One surprising fact in 20 seconds, ending on a question to spark comments.</p></div>
+<div class="st"><div class="mock m3"><b>Top 3 mistakes</b></div><h3>Listicle</h3><p>Numbered points that appear one by one, easy to save and share.</p></div>
+<div class="st"><div class="mock m4"><b>A or B?</b></div><h3>Quiz</h3><p>A question, a timer and the answer reveal keep people watching to the end.</p></div>
+</div>
+</section>
+
+<section>
+<h2>Why ReelHouseGens</h2>
+<p class="sub">Built around the things that usually break in reel tools.</p>
+<div class="why">
+<div><h3>Renders that finish</h3><p>Failed renders retry on their own, and you get the credit back if one still fails.</p></div>
+<div><h3>Accounts that stay connected</h3><p>We warn you before a connection expires, and one tap reconnects it.</p></div>
+<div><h3>Edit before you post</h3><p>Change the script, voice, images and captions, then re-render only what changed.</p></div>
+<div><h3>Real support</h3><p>Message us from inside the app and a person replies.</p></div>
+</div>
+</section>
+
+<section>
+<h2>Three steps to a posted reel</h2>
+<p class="sub">No camera, no editing software.</p>
+<div class="steps">
+<div class="step"><h3>1. Pick a niche</h3><p>Choose a topic and a voice. Add your channel name if you want it on screen.</p></div>
+<div class="step"><h3>2. Generate</h3><p>AI writes the script, records the voiceover, makes the images and adds captions.</p></div>
+<div class="step"><h3>3. Schedule</h3><p>Review the reel, then post it or queue it to your connected accounts.</p></div>
+</div>
+</section>
+
+<section>
+<h2>What creators say</h2>
+<p class="sub">Sample quotes – replace with real customer feedback after launch.</p>
+<div class="car"><blockquote id="q"></blockquote><cite id="c"></cite>
+<div class="dots" id="d" role="tablist" aria-label="Testimonials"></div></div>
+</section>
+
+<section id="plans">
+<h2>Simple pricing</h2>
+<p class="sub">Start free. Upgrade when you are posting daily.</p>
+<div class="plans">
+<div class="plan"><h3>Free</h3><b>$0</b><ul><li>3 reels a month</li><li>Watermark</li></ul><a class="btn ghost" href="#">Start free</a></div>
+<div class="plan pop"><h3>Creator</h3><b>$19<small>/mo</small></b><ul><li>30 reels a month</li><li>No watermark</li><li>Auto-scheduling</li></ul><a class="btn" href="#">Choose Creator</a></div>
+<div class="plan"><h3>Studio</h3><b>$49<small>/mo</small></b><ul><li>120 reels a month</li><li>5 channels</li><li>Priority rendering</li></ul><a class="btn ghost" href="#">Choose Studio</a></div>
+</div>
+</section>
+<footer>Used for TikTok, Instagram Reels and YouTube Shorts. © ReelHouseGens.</footer>
+</div>
+<script>
+const N=[
+{n:'Motivation',d:'Daily mindset clips',g:'linear-gradient(160deg,#ff6b5e,#7b2ff7)',l:['Nobody is coming to save your year.','Do one hard thing before 9am.','Small reps beat big plans.']},
+{n:'Fun facts',d:'Quick “did you know”',g:'linear-gradient(160deg,#00c6ff,#3b5bff)',l:['Octopuses have three hearts.','Two pump blood to the gills.','The third feeds everything else.']},
+{n:'Scary stories',d:'Short Reddit-style tales',g:'linear-gradient(160deg,#1b1b2f,#7a1f3d)',l:['The call came from inside my house.','My phone showed my own number.','I never lived alone.']},
+{n:'Finance tips',d:'Money in 30 seconds',g:'linear-gradient(160deg,#11998e,#38ef7d)',l:['Pay yourself first.','Automate 10% on payday.','You will not miss what you never see.']},
+{n:'History',d:'Strange true moments',g:'linear-gradient(160deg,#c79081,#6a3d2a)',l:['In 1518, people danced for days.','Hundreds could not stop.','Nobody knows why.']},
+{n:'Fitness',d:'Habits and quick workouts',g:'linear-gradient(160deg,#f7971e,#ff3d54)',l:['Ten minutes still counts.','Squats, pushups, plank, repeat.','Show up tomorrow too.']}];
+const nl=document.getElementById('nl'),pbg=pbg_=document.getElementById('pbg'),pcap=document.getElementById('pcap'),pm=document.getElementById('pmeta'),bar=document.getElementById('pbar');
+let t=null;
+function play(i){clearInterval(t);const x=N[i];pbg.style.background=x.g;pm.textContent=x.n+' · auto voiceover · captions on';let k=0;
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function show(){pcap.textContent=x.l[k%x.l.length];bar.style.width=((k%x.l.length)+1)/x.l.length*100+'%';k++}
+show();if(!reduce)t=setInterval(show,2200);
+[...nl.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i))}
+N.forEach((x,i)=>{const b=document.createElement('button');b.className='niche';b.innerHTML=x.n+'<small>'+x.d+'</small>';b.onclick=()=>play(i);nl.appendChild(b)});
+play(0);
+const T=[['I post every day now and haven’t recorded a single video.','Sample creator, fun-facts channel'],['Setup took ten minutes. The captions look better than mine did.','Sample creator, finance channel'],['Scheduling to three apps from one place saved my evenings.','Sample creator, motivation channel']];
+const q=document.getElementById('q'),c=document.getElementById('c'),d=document.getElementById('d');
+function ts(i){q.textContent='“'+T[i][0]+'”';c.textContent=T[i][1];[...d.children].forEach((b,j)=>b.setAttribute('aria-current',j===i))}
+T.forEach((_,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Testimonial '+(i+1));b.onclick=()=>ts(i);d.appendChild(b)});ts(0);
+</script>
+</body>
+</html>
