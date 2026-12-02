@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ReelHouseGens – Studio</title>
+<style>
+:root{--bg:#f6f7fb;--s:#fff;--ink:#14162b;--mute:#5b5f7a;--line:#e1e3ef;--acc:#3b5bff;--ai:#fff;--hot:#ff6b5e}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1120;--s:#181b30;--ink:#eef0ff;--mute:#9a9fc2;--line:#2a2e4d;--acc:#7b92ff;--ai:#0f1120;--hot:#ff8a7e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+.w{max-width:720px;margin:0 auto;padding:20px}h1,h2{margin:0 0 8px}a{color:var(--acc)}
+.card{background:var(--s);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;margin:6px 0}
+button{background:var(--acc);color:var(--ai);border:0;border-radius:10px;padding:12px 18px;font:600 15px system-ui;cursor:pointer}
+button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}button:disabled{opacity:.5}
+.n{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0}.n button{background:var(--bg);color:var(--ink);border:1px solid var(--line);text-align:left}.n button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.sc{border-left:3px solid var(--hot);padding-left:12px;margin:12px 0}.m{color:var(--mute);font-size:14px}.err{color:var(--hot)}
+</style></head><body><div class="w">
+<div style="display:flex;justify-content:space-between;align-items:center"><b><a href="/" style="text-decoration:none;color:inherit">ReelHouseGens</a></b><button class="g" id="out" hidden>Log out</button></div>
+<div id="auth" class="card"><h2>Log in or sign up</h2><input id="em" type="email" placeholder="Email" autocomplete="email"><input id="pw" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
+<button id="li">Log in</button> <button class="g" id="su">Sign up</button><p id="am" class="m"></p></div>
+<div id="app" hidden><div class="card"><h2>1. Pick a niche</h2><div class="n" id="nl"></div><input id="tp" maxlength="120" placeholder="Optional topic, e.g. octopus facts"><button id="go">Generate script</button><p id="gm" class="m"></p></div><div id="res"></div></div>
+</div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),sb=supabase.createClient(RHG.url,RHG.anon);
+const N=['Motivation','Fun facts','Scary stories','Finance tips','History','Fitness'];let niche=N[0],tok=null;
+N.forEach(x=>{const b=document.createElement('button');b.textContent=x;b.onclick=()=>{niche=x;[...$('nl').children].forEach(c=>c.setAttribute('aria-pressed',c===b))};if(x===niche)b.setAttribute('aria-pressed',true);$('nl').appendChild(b)});
+function show(s){tok=s&&s.access_token;$('auth').hidden=!!s;$('app').hidden=!s;$('out').hidden=!s}
+sb.auth.getSession().then(({data})=>show(data.session));sb.auth.onAuthStateChange((_,s)=>show(s));
+async function a(fn){$('am').textContent='';const{error,data}=await fn();if(error){$('am').textContent=error.message;$('am').className='err'}else if(data&&data.user&&!data.session)$('am').textContent='Check your email to confirm your account, then log in.'}
+$('li').onclick=()=>a(()=>sb.auth.signInWithPassword({email:$('em').value,password:$('pw').value}));
+$('su').onclick=()=>a(()=>sb.auth.signUp({email:$('em').value,password:$('pw').value,options:{emailRedirectTo:location.origin+'/app.html'}}));
+$('out').onclick=()=>sb.auth.signOut();
+const esc=s=>String(s).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('go').onclick=async()=>{const b=$('go');b.disabled=true;$('gm').textContent='Writing your script…';$('gm').className='m';$('res').innerHTML='';
+ try{const r=await fetch('/api/script',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({niche,topic:$('tp').value})});
+ const d=await r.json();if(!r.ok)throw new Error(d.error||'Something went wrong');$('gm').textContent='';
+ $('res').innerHTML='<div class="card"><h2>'+esc(d.title||'Your script')+'</h2><p><b>Hook:</b> '+esc(d.hook)+'</p>'+d.scenes.map((s,i)=>'<div class="sc"><b>Scene '+(i+1)+'</b><br>'+esc(s.voiceover)+'<div class="m">Visual: '+esc(s.visual)+'</div></div>').join('')+'<p><b>Caption:</b> '+esc(d.caption)+'</p><p class="m">'+esc((d.hashtags||[]).join(' '))+'</p></div>'}
+ catch(e){$('gm').textContent=e.message;$('gm').className='err'}b.disabled=false};
+</script></body></html>
