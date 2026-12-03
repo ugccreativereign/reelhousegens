@@ -1,5 +1,9 @@
  const SHOTSTACK_BASE = 'https://api.shotstack.io/stage';
-const CSS="p{margin:0;font-family:'Open Sans',sans-serif;font-weight:800;font-size:64px;line-height:1.15;color:#ffffff;text-align:center;text-transform:uppercase;text-shadow:3px 3px 0 #000,-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,0 4px 10px #000}";
+const captionCss = text => {
+  const length = String(text || '').length;
+  const fontSize = length > 24 ? 34 : length > 18 ? 38 : 42;
+  return `p{margin:0;padding:8px 16px;font-family:Arial,sans-serif;font-weight:700;font-size:${fontSize}px;line-height:1.1;color:#fff;text-align:center;text-transform:uppercase;white-space:nowrap;background-color:rgba(0,0,0,0.72);border-radius:8px}`;
+};
 
 
 
@@ -28,14 +32,36 @@ function plan(words, counts) {
 
 
 async function footage(query, minimumDuration, key) {
-  for (const search of [query, 'nature landscape', 'city skyline']) {
+  const stopWords = new Set(['a','an','and','at','by','for','from','in','into','of','on','or','the','to','with','then','that','this','one','person','showing','close','up','shot','soft','light']);
+  const terms = String(query || '').toLowerCase().match(/[a-z0-9]+/g)?.filter(word => word.length > 2 && !stopWords.has(word)) || [];
+  if (!terms.length) return null;
+  const searches = [...new Set([
+    terms.slice(0, 8).join(' '),
+    terms.slice(-4).join(' '),
+    terms.slice(0, 4).join(' ')
+  ].filter(Boolean))];
+  for (const search of searches) {
     try {
-      const url = 'https://pixabay.com/api/videos/?key=' + encodeURIComponent(key) + '&q=' + encodeURIComponent(search.slice(0, 90)) + '&per_page=12&safesearch=true';
+      const url = 'https://pixabay.com/api/videos/?key=' + encodeURIComponent(key) + '&q=' + encodeURIComponent(search.slice(0, 90)) + '&per_page=30&safesearch=true';
       const response = await fetch(url);
+      if (!response.ok) continue;
       const data = await response.json();
-      const hit = (data.hits || []).find(item => item.duration >= minimumDuration && item.videos && (item.videos.medium || item.videos.small || item.videos.large));
-      if (hit) { const video = hit.videos.medium || hit.videos.small || hit.videos.large; if (video.url) return video.url; }
-    } catch (error) { console.error('footage failed:', error.message); }
+      const ranked = (data.hits || [])
+        .filter(hit => hit.duration >= minimumDuration && hit.videos && (hit.videos.medium || hit.videos.small || hit.videos.large))
+        .map(hit => {
+          const tags = String(hit.tags || '').toLowerCase().split(',').map(tag => tag.trim());
+          const score = terms.reduce((total, term) => total + (tags.some(tag => tag === term || tag.includes(term) || term.includes(tag)) ? 1 : 0), 0);
+          return { hit, score };
+        })
+        .sort((a, b) => b.score - a.score);
+      const best = ranked[0];
+      if (best && best.score >= 1) {
+        const video = best.hit.videos.medium || best.hit.videos.small || best.hit.videos.large;
+        if (video.url) return video.url;
+      }
+    } catch (error) {
+      console.error('footage failed:', error.message);
+    }
   }
   return null;
 }
@@ -65,10 +91,10 @@ module.exports = async (req, res) => {
   if (!signedResponse.ok || !signedData.signedURL) return res.status(400).json({ error: 'Voiceover file not found' });
   const audioUrl = supabaseUrl + '/storage/v1' + signedData.signedURL;
   const renderPlan = plan(words, counts.map(value => Math.max(1, Number(value) || 1)));
-  const sources = await Promise.all(renderPlan.scenes.map((scene, index) => footage(String(visuals[index] || '').split(/\s+/).slice(0, 6).join(' '), Math.ceil(scene.length), pixabayKey)));
+  const sources = await Promise.all(renderPlan.scenes.map((scene, index) => footage(String(visuals[index] || ''), Math.ceil(scene.length), pixabayKey)));
   if (sources.some(source => !source)) return res.status(502).json({ error: 'Could not find footage for every scene. Please try again.' });
   const body = { timeline: { background: '#000000', tracks: [
-    { clips: renderPlan.captions.map(caption => ({ asset: { type: 'html', html: '<p>' + caption.text.replace(/[<>&]/g, '') + '</p>', css: CSS, width: 640, height: 260 }, start: caption.start, length: caption.length, position: 'bottom', offset: { y: 0.18 } })) },
+    { clips: renderPlan.captions.map(caption => ({ asset: { type: 'html', html: '<p>' + caption.text.replace(/[<>&]/g, '') + '</p>', css: captionCss(caption.text), width: 700, height: 140 }, start: caption.start, length: caption.length, position: 'bottom', offset: { y: 0.14 } })) },
     { clips: renderPlan.scenes.map((scene, index) => ({ asset: { type: 'video', src: sources[index], volume: 0 }, start: scene.start, length: scene.length, fit: 'cover' })) },
     { clips: [{ asset: { type: 'audio', src: audioUrl }, start: 0, length: renderPlan.total }] }
   ] }, output: { format: 'mp4', size: { width: 720, height: 1280 } } };
