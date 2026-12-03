@@ -61,13 +61,15 @@ module.exports = async (req, res) => {
   const supabaseKey = process.env.SUPABASE_ANON_KEY;
   const shotstackKey = process.env.SHOTSTACK_API_KEY;
   const pixabayKey = process.env.PIXABAY_API_KEY;
-  if (!supabaseUrl || !supabaseKey || !shotstackKey || !pixabayKey) return res.status(500).json({ error: 'Video rendering is not configured yet' });
+  if (!supabaseUrl || !supabaseKey || !shotstackKey) return res.status(500).json({ error: 'Video rendering is not configured yet' });
   const token = (req.headers.authorization || '').replace('Bearer ', '');
   const userResponse = await fetch(supabaseUrl + '/auth/v1/user', { headers: { apikey: supabaseKey, Authorization: 'Bearer ' + token } });
   if (!userResponse.ok) return res.status(401).json({ error: 'Please log in again' });
   const userId = (await userResponse.json()).id;
-  const { path, words, counts, visuals } = req.body || {};
-  if (typeof path !== 'string' || !path.startsWith(userId + '/') || path.includes('..') || !Array.isArray(words) || words.length < 5 || words.length > 400 || !Array.isArray(counts) || !Array.isArray(visuals) || counts.length < 1 || counts.length !== visuals.length || counts.length > 10) return res.status(400).json({ error: 'Invalid request' });
+  const { path, words, counts, images } = req.body || {};
+  const imageMode = Array.isArray(images);
+  const visuals = imageMode ? images : (req.body || {}).visuals;
+  if (typeof path !== 'string' || !path.startsWith(userId + '/') || path.includes('..') || !Array.isArray(words) || words.length < 5 || words.length > 400 || !Array.isArray(counts) || !Array.isArray(visuals) || counts.length < 1 || counts.length !== visuals.length || counts.length > 10 || (imageMode && (!images.every(item => typeof item === 'string' && item.startsWith(userId + '/') && !item.includes('..')) || images.length !== counts.length))) return res.status(400).json({ error: 'Invalid request' });
   const since = new Date(Date.now() - 864e5).toISOString();
   const countResponse = await fetch(supabaseUrl + '/rest/v1/renders?select=id&status=neq.failed&created_at=gte.' + since, { headers: { apikey: supabaseKey, Authorization: 'Bearer ' + token, Prefer: 'count=exact', Range: '0-0' } });
   const count = parseInt((countResponse.headers.get('content-range') || '0/0').split('/')[1], 10) || 0;
@@ -77,13 +79,21 @@ module.exports = async (req, res) => {
   if (!signedResponse.ok || !signedData.signedURL) return res.status(400).json({ error: 'Voiceover file not found' });
   const audioUrl = supabaseUrl + '/storage/v1' + signedData.signedURL;
   const renderPlan = plan(words, counts.map(value => Math.max(1, Number(value) || 1)));
+  const signObject = async objectPath => {
+    const response = await fetch(supabaseUrl + '/storage/v1/object/sign/audio/' + objectPath, { method: 'POST', headers: { apikey: supabaseKey, Authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({ expiresIn: 3600 }) });
+    const data = await response.json();
+    return response.ok && data.signedURL ? supabaseUrl + '/storage/v1' + data.signedURL : null;
+  };
   const used = new Set();
-  const sources = [];
-  for (let index = 0; index < renderPlan.scenes.length; index++) sources.push(await footage(String(visuals[index] || ''), Math.ceil(renderPlan.scenes[index].length), pixabayKey, used));
-  if (sources.some(source => !source)) return res.status(502).json({ error: 'Could not find footage for every scene. Please try again.' });
+  const sources = imageMode ? await Promise.all(images.map(signObject)) : [];
+  if (!imageMode) {
+    if (!pixabayKey) return res.status(500).json({ error: 'Video rendering is not configured yet' });
+    for (let index = 0; index < renderPlan.scenes.length; index++) sources.push(await footage(String(visuals[index] || ''), Math.ceil(renderPlan.scenes[index].length), pixabayKey, used));
+  }
+  if (sources.length !== renderPlan.scenes.length || sources.some(source => !source)) return res.status(502).json({ error: 'Could not load visuals for every scene. Please try again.' });
   const body = { timeline: { background: '#000000', tracks: [
     { clips: renderPlan.captions.map(caption => ({ asset: { type: 'html', html: '<p>' + caption.text.replace(/[<>&]/g, '') + '</p>', css: captionCss(caption.text), width: 700, height: 140 }, start: caption.start, length: caption.length, position: 'bottom', offset: { y: 0.14 } })) },
-    { clips: renderPlan.scenes.map((scene, index) => ({ asset: { type: 'video', src: sources[index], volume: 0 }, start: scene.start, length: scene.length, fit: 'cover' })) },
+    { clips: renderPlan.scenes.map((scene, index) => imageMode ? ({ asset: { type: 'image', src: sources[index] }, start: scene.start, length: scene.length, fit: 'cover', effect: index % 2 ? 'zoomOutSlow' : 'zoomInSlow' }) : ({ asset: { type: 'video', src: sources[index], volume: 0 }, start: scene.start, length: scene.length, fit: 'cover' })) },
     { clips: [{ asset: { type: 'audio', src: audioUrl }, start: 0, length: renderPlan.total }] }
   ] }, output: { format: 'mp4', size: { width: 720, height: 1280 } } };
   let renderId = null;
