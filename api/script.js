@@ -17,12 +17,12 @@ module.exports=async(req,res)=>{
  const n=parseInt((cr.headers.get('content-range')||'0/0').split('/')[1])||0;
  if(n>=5)return res.status(429).json({error:'Daily free limit reached (5 scripts). Come back tomorrow or upgrade.'});
  const prompt=`Write a 30-second faceless short-form video script (TikTok, Reels, Shorts) in the niche "${niche}"${t?` about: ${t}`:''}.
-Return ONLY JSON: {"title":"","hook":"","scenes":[{"voiceover":"","visual":""}],"caption":"","hashtags":[""]}
-Rules: hook under 12 words; 5-7 scenes; 70-90 spoken words total; each "visual" is a short stock-footage or AI-image idea; no guaranteed income, medical or health claims; no real people's names.`;
+Return ONLY JSON: {"title":"","hook":"","scenes":[{"voiceover":"","visual":"","keywords":""}],"caption":"","hashtags":[""]}
+Rules: hook under 12 words; 5-7 scenes; 70-90 spoken words total; each "visual" is a short stock-footage idea; each "keywords" is 2-3 plain concrete English words to search stock video (e.g. "mountain road sunrise"), never abstract words; no guaranteed income, medical or health claims; no real people's names.`;
  let out=null,why='';
  for(let i=0;i<2&&!out;i++){
   try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':A,'anthropic-version':'2023-06-01'},
-   body:JSON.stringify({model:process.env.MODEL||'claude-sonnet-5-5',max_tokens:2500,messages:[{role:'user',content:prompt}]})});
+   body:JSON.stringify({model:process.env.MODEL||'claude-sonnet-5',max_tokens:2500,messages:[{role:'user',content:prompt}]})});
    const d=await r.json();
    const text=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
    out=parse(text);

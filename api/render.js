@@ -21,9 +21,13 @@ function plan(words, counts) {
   boundaries.push(words[totalWords - 1].end + 0.4);
   const scenes = boundaries.slice(0, -1).map((start, index) => ({ start, length: Math.max(1, boundaries[index + 1] - start) }));
   const captions = [];
-  for (let start = 0; start < totalWords; start += 3) {
-    const end = start + 3 < totalWords ? words[start + 3].start : words[totalWords - 1].end + 0.3;
-    captions.push({ text: words.slice(start, start + 3).map(word => word.w).join(' ').toUpperCase(), start: words[start].start, length: Math.max(0.3, end - words[start].start) });
+  let start = 0;
+  while (start < totalWords) {
+    let end = start;
+    while (end < totalWords - 1 && end - start < 2 && !/[.!?]["\u201d]?$/.test(String(words[end].w || ''))) end++;
+    const nextStart = end + 1 < totalWords ? words[end + 1].start : words[totalWords - 1].end + 0.3;
+    captions.push({ text: words.slice(start, end + 1).map(word => word.w).join(' ').toUpperCase(), start: words[start].start, length: Math.max(0.3, nextStart - words[start].start) });
+    start = end + 1;
   }
   return { scenes, captions, total: boundaries[boundaries.length - 1] };
 }
@@ -31,48 +35,24 @@ function plan(words, counts) {
 
 
 
-async function footage(query, minimumDuration, key) {
-  const stopWords = new Set(['a','an','and','at','by','for','from','in','into','of','on','or','the','to','with','then','that','this','one','person','showing','close','up','shot','soft','light','dark','empty','before','after','faint','cutting','through','wide','aerial','no','other','blue','warm','glow','starting','edges','calm','steady','slow','fade','out','lens','flare','view','as','scene']);
-  const terms = String(query || '').toLowerCase().match(/[a-z0-9]+/g)?.filter(word => word.length > 2 && !stopWords.has(word)) || [];
-  if (!terms.length) return null;
-
-  const searches = [...new Set([
-    terms.slice(0, 5).join(' '),
-    terms.slice(0, 3).join(' '),
-    terms.filter(term => ['road','roads','mountain','sunrise','sunset','car','headlights','steering','wheel','switchback','windshield','horizon'].includes(term)).slice(0, 4).join(' ')
-  ].filter(Boolean))];
-  const queryWords = String(query || '').toLowerCase().split(/[^a-z0-9]+/);
-  const hasRoadIntent = ['road','roads','highway','street','drive','driving','switchback'].some(term => queryWords.includes(term));
-  const roadTerms = ['road','roads','highway','street','drive','driving','switchback','motorway'];
+async function footage(query, minimumDuration, key, used) {
+  const terms = String(query || '').toLowerCase().match(/[a-z0-9]+/g) || [];
+  const searches = [...new Set([terms.slice(0, 3).join(' '), terms.slice(0, 2).join(' '), terms[0] || '', 'nature landscape'].filter(Boolean))];
   for (const search of searches) {
     try {
-      const url = 'https://pixabay.com/api/videos/?key=' + encodeURIComponent(key) + '&q=' + encodeURIComponent(search.slice(0, 90)) + '&per_page=40&safesearch=true';
+      const url = 'https://pixabay.com/api/videos/?key=' + encodeURIComponent(key) + '&q=' + encodeURIComponent(search) + '&per_page=20&safesearch=true';
       const response = await fetch(url);
       if (!response.ok) continue;
       const data = await response.json();
-      const ranked = (data.hits || [])
-        .filter(hit => hit.duration >= minimumDuration && hit.videos && (hit.videos.medium || hit.videos.small || hit.videos.large))
-        .map(hit => {
-          const tags = String(hit.tags || '').toLowerCase().split(',').map(tag => tag.trim());
-          const matchingTerms = terms.filter(term => tags.some(tag => tag === term || tag.includes(term) || term.includes(tag)));
-          const hasRoadMatch = tags.some(tag => roadTerms.some(term => tag === term || tag.includes(term)));
-          return { hit, score: matchingTerms.length, hasRoadMatch };
-        })
-        .filter(item => item.score >= 2 && (!hasRoadIntent || item.hasRoadMatch))
-        .sort((a, b) => b.score - a.score);
-      const best = ranked[0];
-      if (best) {
-        const video = best.hit.videos.medium || best.hit.videos.small || best.hit.videos.large;
-        if (video.url) return video.url;
+      const hit = (data.hits || []).find(item => !used.has(item.id) && item.duration >= minimumDuration && item.videos && (item.videos.medium || item.videos.small || item.videos.large));
+      if (hit) {
+        const video = hit.videos.medium || hit.videos.small || hit.videos.large;
+        if (video.url) { used.add(hit.id); return video.url; }
       }
-    } catch (error) {
-      console.error('footage failed:', error.message);
-    }
+    } catch (error) { console.error('footage failed:', error.message); }
   }
   return null;
 }
-
-
 
 
 module.exports = async (req, res) => {
@@ -97,7 +77,9 @@ module.exports = async (req, res) => {
   if (!signedResponse.ok || !signedData.signedURL) return res.status(400).json({ error: 'Voiceover file not found' });
   const audioUrl = supabaseUrl + '/storage/v1' + signedData.signedURL;
   const renderPlan = plan(words, counts.map(value => Math.max(1, Number(value) || 1)));
-  const sources = await Promise.all(renderPlan.scenes.map((scene, index) => footage(String(visuals[index] || ''), Math.ceil(scene.length), pixabayKey)));
+  const used = new Set();
+  const sources = [];
+  for (let index = 0; index < renderPlan.scenes.length; index++) sources.push(await footage(String(visuals[index] || ''), Math.ceil(renderPlan.scenes[index].length), pixabayKey, used));
   if (sources.some(source => !source)) return res.status(502).json({ error: 'Could not find footage for every scene. Please try again.' });
   const body = { timeline: { background: '#000000', tracks: [
     { clips: renderPlan.captions.map(caption => ({ asset: { type: 'html', html: '<p>' + caption.text.replace(/[<>&]/g, '') + '</p>', css: captionCss(caption.text), width: 700, height: 140 }, start: caption.start, length: caption.length, position: 'bottom', offset: { y: 0.14 } })) },
