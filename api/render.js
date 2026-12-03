@@ -32,17 +32,21 @@ function plan(words, counts) {
 
 
 async function footage(query, minimumDuration, key) {
-  const stopWords = new Set(['a','an','and','at','by','for','from','in','into','of','on','or','the','to','with','then','that','this','one','person','showing','close','up','shot','soft','light']);
+  const stopWords = new Set(['a','an','and','at','by','for','from','in','into','of','on','or','the','to','with','then','that','this','one','person','showing','close','up','shot','soft','light','dark','empty','before','after','faint','cutting','through','wide','aerial','no','other','blue','warm','glow','starting','edges','calm','steady','slow','fade','out','lens','flare','view','as','scene']);
   const terms = String(query || '').toLowerCase().match(/[a-z0-9]+/g)?.filter(word => word.length > 2 && !stopWords.has(word)) || [];
   if (!terms.length) return null;
+
   const searches = [...new Set([
-    terms.slice(0, 8).join(' '),
-    terms.slice(-4).join(' '),
-    terms.slice(0, 4).join(' ')
+    terms.slice(0, 5).join(' '),
+    terms.slice(0, 3).join(' '),
+    terms.filter(term => ['road','roads','mountain','sunrise','sunset','car','headlights','steering','wheel','switchback','windshield','horizon'].includes(term)).slice(0, 4).join(' ')
   ].filter(Boolean))];
+  const queryWords = String(query || '').toLowerCase().split(/[^a-z0-9]+/);
+  const hasRoadIntent = ['road','roads','highway','street','drive','driving','switchback'].some(term => queryWords.includes(term));
+  const roadTerms = ['road','roads','highway','street','drive','driving','switchback','motorway'];
   for (const search of searches) {
     try {
-      const url = 'https://pixabay.com/api/videos/?key=' + encodeURIComponent(key) + '&q=' + encodeURIComponent(search.slice(0, 90)) + '&per_page=30&safesearch=true';
+      const url = 'https://pixabay.com/api/videos/?key=' + encodeURIComponent(key) + '&q=' + encodeURIComponent(search.slice(0, 90)) + '&per_page=40&safesearch=true';
       const response = await fetch(url);
       if (!response.ok) continue;
       const data = await response.json();
@@ -50,12 +54,14 @@ async function footage(query, minimumDuration, key) {
         .filter(hit => hit.duration >= minimumDuration && hit.videos && (hit.videos.medium || hit.videos.small || hit.videos.large))
         .map(hit => {
           const tags = String(hit.tags || '').toLowerCase().split(',').map(tag => tag.trim());
-          const score = terms.reduce((total, term) => total + (tags.some(tag => tag === term || tag.includes(term) || term.includes(tag)) ? 1 : 0), 0);
-          return { hit, score };
+          const matchingTerms = terms.filter(term => tags.some(tag => tag === term || tag.includes(term) || term.includes(tag)));
+          const hasRoadMatch = tags.some(tag => roadTerms.some(term => tag === term || tag.includes(term)));
+          return { hit, score: matchingTerms.length, hasRoadMatch };
         })
+        .filter(item => item.score >= 2 && (!hasRoadIntent || item.hasRoadMatch))
         .sort((a, b) => b.score - a.score);
       const best = ranked[0];
-      if (best && best.score >= 1) {
+      if (best) {
         const video = best.hit.videos.medium || best.hit.videos.small || best.hit.videos.large;
         if (video.url) return video.url;
       }
