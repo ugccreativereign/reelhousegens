@@ -1,4 +1,8 @@
-const SHOTSTACK_BASE = 'https://api.shotstack.io/stage';
+ const SHOTSTACK_BASE = 'https://api.shotstack.io/stage';
+const CSS="p{margin:0;font-family:'Open Sans',sans-serif;font-weight:800;font-size:64px;line-height:1.15;color:#ffffff;text-align:center;text-transform:uppercase;text-shadow:3px 3px 0 #000,-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,0 4px 10px #000}";
+
+
+
 
 function plan(words, counts) {
   const totalWords = words.length;
@@ -20,6 +24,9 @@ function plan(words, counts) {
   return { scenes, captions, total: boundaries[boundaries.length - 1] };
 }
 
+
+
+
 async function footage(query, minimumDuration, key) {
   for (const search of [query, 'nature landscape', 'city skyline']) {
     try {
@@ -32,6 +39,9 @@ async function footage(query, minimumDuration, key) {
   }
   return null;
 }
+
+
+
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
@@ -58,7 +68,7 @@ module.exports = async (req, res) => {
   const sources = await Promise.all(renderPlan.scenes.map((scene, index) => footage(String(visuals[index] || '').split(/\s+/).slice(0, 6).join(' '), Math.ceil(scene.length), pixabayKey)));
   if (sources.some(source => !source)) return res.status(502).json({ error: 'Could not find footage for every scene. Please try again.' });
   const body = { timeline: { background: '#000000', tracks: [
-    { clips: renderPlan.captions.map(caption => ({ asset: { type: 'title', text: caption.text, style: 'blockbuster', size: 'small' }, start: caption.start, length: caption.length, position: 'center' })) },
+    { clips: renderPlan.captions.map(caption => ({ asset: { type: 'html', html: '<p>' + caption.text.replace(/[<>&]/g, '') + '</p>', css: CSS, width: 640, height: 260 }, start: caption.start, length: caption.length, position: 'bottom', offset: { y: 0.18 } })) },
     { clips: renderPlan.scenes.map((scene, index) => ({ asset: { type: 'video', src: sources[index], volume: 0 }, start: scene.start, length: scene.length, fit: 'cover' })) },
     { clips: [{ asset: { type: 'audio', src: audioUrl }, start: 0, length: renderPlan.total }] }
   ] }, output: { format: 'mp4', size: { width: 720, height: 1280 } } };
@@ -77,3 +87,6 @@ module.exports = async (req, res) => {
   return res.status(200).json({ id: renderId });
 };
 module.exports.plan = plan;
+
+
+
