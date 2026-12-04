@@ -3,59 +3,80 @@
 :root{--bg:#f6f7fb;--s:#fff;--ink:#14162b;--mute:#5b5f7a;--line:#e1e3ef;--acc:#3b5bff;--ai:#fff;--hot:#ff6b5e}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1120;--s:#181b30;--ink:#eef0ff;--mute:#9a9fc2;--line:#2a2e4d;--acc:#7b92ff;--ai:#0f1120;--hot:#ff8a7e}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-.w{max-width:720px;margin:0 auto;padding:20px}h1,h2{margin:0 0 8px}a{color:var(--acc)}
+.w{max-width:720px;margin:0 auto;padding:20px}h2{margin:0 0 8px}a{color:var(--acc)}
 .card{background:var(--s);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
-input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;margin:6px 0}
+input,textarea,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;margin:6px 0}
 button{background:var(--acc);color:var(--ai);border:0;border-radius:10px;padding:12px 18px;font:600 15px system-ui;cursor:pointer}
 button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}button:disabled{opacity:.5}
 .n{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0}.n button{background:var(--bg);color:var(--ink);border:1px solid var(--line);text-align:left}.n button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
 .ph{aspect-ratio:9/16;max-width:240px;margin:12px auto;background:#0b0d1c;border-radius:20px;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;font:800 26px/1.2 system-ui;color:#fff}.hl{color:#ffd23f}
-.sc{border-left:3px solid var(--hot);padding-left:12px;margin:12px 0}.m{color:var(--mute);font-size:14px}.err{color:var(--hot)}
+.sc{border-left:3px solid var(--hot);padding-left:12px;margin:14px 0}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.m{color:var(--mute);font-size:14px}.err{color:var(--hot)}
 </style></head><body><div class="w">
-<div style="display:flex;justify-content:space-between;align-items:center"><b><a href="/" style="text-decoration:none;color:inherit">ReelHouseGens</a></b><button class="g" id="out" hidden>Log out</button></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><b><a href="/" style="text-decoration:none;color:inherit">ReelHouseGens</a></b><span class="row"><span id="cr" class="m"></span><button class="g" id="out" hidden>Log out</button></span></div>
 <div id="auth" class="card"><h2>Log in or sign up</h2><input id="em" type="email" placeholder="Email" autocomplete="email"><input id="pw" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
 <button id="li">Log in</button> <button class="g" id="su">Sign up</button><p id="am" class="m"></p></div>
-<div id="app" hidden><div class="card"><h2>1. Pick a niche</h2><div class="n" id="nl"></div><input id="tp" maxlength="120" placeholder="Optional topic, e.g. octopus facts"><select id="st" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;margin:6px 0"><option value="stick">Stick figure</option><option value="cartoon">Flat 2D cartoon</option><option value="minimal">Minimal illustration</option><option value="stock">Stock footage (no AI art)</option></select><button id="go">Generate script</button><p id="gm" class="m"></p></div><div id="res"></div></div>
+<div id="app" hidden><div class="card" id="buybox"><div class="row"><b>Credits</b><span class="m">1 credit = 1 video. Failed renders are never charged.</span></div><div class="row" style="margin-top:8px"><button class="g" data-buy="10">Buy 10 credits</button><button class="g" data-buy="30">Buy 30 credits</button></div><p id="bm" class="m"></p></div><div class="card"><h2>1. Pick a niche and style</h2><div class="n" id="nl"></div><input id="tp" maxlength="120" placeholder="Optional topic, e.g. octopus facts">
+<select id="st"><option value="stick">Stick figure</option><option value="cartoon">Flat 2D cartoon</option><option value="minimal">Minimal illustration</option><option value="stock">Stock footage (no AI art)</option></select>
+<button id="go">Generate script</button><p id="gm" class="m"></p></div><div id="res"></div></div>
 </div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),sb=supabase.createClient(RHG.url,RHG.anon);
-const N=['Motivation','Fun facts','Scary stories','Finance tips','History','Fitness'];let niche=N[0],tok=null;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const N=['Motivation','Fun facts','Scary stories','Finance tips','History','Fitness'];let niche=N[0],tok=null,S=null;
+const H=()=>({'content-type':'application/json',Authorization:'Bearer '+tok});
 N.forEach(x=>{const b=document.createElement('button');b.textContent=x;b.onclick=()=>{niche=x;[...$('nl').children].forEach(c=>c.setAttribute('aria-pressed',c===b))};if(x===niche)b.setAttribute('aria-pressed',true);$('nl').appendChild(b)});
-function show(s){tok=s&&s.access_token;$('auth').hidden=!!s;$('app').hidden=!s;$('out').hidden=!s}
+function show(s){tok=s&&s.access_token;$('auth').hidden=!!s;$('app').hidden=!s;$('out').hidden=!s;if(s){credits();if(/paid=1/.test(location.search))$('bm').textContent='Payment received. Your credits will appear in a moment.'}}
+async function credits(){try{const r=await fetch(RHG.url+'/rest/v1/rpc/my_credits',{method:'POST',headers:{apikey:RHG.anon,Authorization:'Bearer '+tok,'content-type':'application/json'},body:'{}'}),n=await r.json();$('cr').textContent=typeof n==='number'?n+' credits':''}catch(e){}}
+document.addEventListener('click',async e=>{const p=e.target.dataset&&e.target.dataset.buy;if(!p)return;e.target.disabled=true;try{const r=await fetch('/api/checkout',{method:'POST',headers:H(),body:JSON.stringify({pack:p})}),j=await r.json();if(!r.ok)throw new Error(j.error||'Something went wrong');location.href=j.url}catch(x){$('bm').textContent=x.message;$('bm').className='err'}e.target.disabled=false});
 sb.auth.getSession().then(({data})=>show(data.session));sb.auth.onAuthStateChange((_,s)=>show(s));
-async function a(fn){$('am').textContent='';const{error,data}=await fn();if(error)$('am').innerHTML='<span class="err">'+error.message+'</span>';else if(data&&data.user&&!data.session)$('am').textContent='Check your email to confirm your account, then log in.'}
+async function a(fn){$('am').textContent='';const{error,data}=await fn();if(error)$('am').innerHTML='<span class="err">'+esc(error.message)+'</span>';else if(data&&data.user&&!data.session)$('am').textContent='Check your email to confirm your account, then log in.'}
 $('li').onclick=()=>a(()=>sb.auth.signInWithPassword({email:$('em').value,password:$('pw').value}));
 $('su').onclick=()=>a(()=>sb.auth.signUp({email:$('em').value,password:$('pw').value,options:{emailRedirectTo:location.origin+'/app.html'}}));
 $('out').onclick=()=>sb.auth.signOut();
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function groups(w){const g=[];let a=0;while(a<w.length){let e=a;while(e<w.length-1&&e-a<2&&!/[.!?]["\u201d]?$/.test(w[e].w))e++;g.push([a,e]);a=e+1}return g}
+function cap(w,t){const G=groups(w);let k=G.findIndex(([a,e])=>t<(e+1<w.length?w[e+1].start:Infinity));if(k<0)k=G.length-1;const [a,e]=G[k];let c=w.findIndex((x,j)=>j>=a&&j<=e&&t<=x.end+.15);if(c<0)c=e;return w.slice(a,e+1).map((x,j)=>a+j===c?'<span class="hl">'+esc(x.w)+'</span>':esc(x.w)).join(' ')}
+async function thumb(i){const x=S.segs[i];if(!x.img)return;const{data}=await sb.storage.from('audio').createSignedUrl(x.img,3600);const el=$('th'+i);if(el&&data)el.innerHTML='<img src="'+data.signedUrl+'" alt="Scene '+i+' art" style="width:72px;border-radius:8px">'}
+function draw(){const sty=$('st').value;
+ $('res').innerHTML='<div class="card"><h2>2. Edit your reel</h2><p class="m">Change any line or visual idea. A changed line means re-recording the voiceover. A changed visual idea clears that scene’s art.</p>'
+ +S.segs.map((x,i)=>'<div class="sc"><b>'+(i?'Scene '+i:'Hook')+'</b><textarea data-i="'+i+'" data-f="t" rows="2">'+esc(x.t)+'</textarea><input data-i="'+i+'" data-f="vis" value="'+esc(x.vis)+'" maxlength="240" aria-label="Visual idea"><div class="row"><div id="th'+i+'" class="m"></div>'+(sty==='stock'?'':'<button class="g" data-r="'+i+'">'+(x.img?'Redraw':'Draw')+' art</button>')+'</div></div>').join('')
+ +'<p><b>Caption:</b> '+esc(S.caption)+' <span class="m">'+esc(S.tags)+'</span></p><button id="vo">Record voiceover &amp; captions</button><p id="vm" class="m"></p><div id="vz"></div></div>';
+ S.segs.forEach((x,i)=>thumb(i))}
+async function genImg(i){const x=S.segs[i];for(let t=0;t<2;t++){try{const r=await fetch('/api/image',{method:'POST',headers:H(),body:JSON.stringify({style:$('st').value,visual:x.vis,character:S.character})}),j=await r.json();if(r.ok){x.img=j.path;S.style=$('st').value;return true}if(r.status===429)throw new Error(j.error)}catch(e){if(/limit/i.test(e.message))throw e}}return false}
+$('st').onchange=()=>{if(S){S.segs.forEach(x=>x.img=null);S.v&&0;draw()}};
 $('go').onclick=async()=>{const b=$('go');b.disabled=true;$('gm').textContent='Writing your script…';$('gm').className='m';$('res').innerHTML='';
- try{const r=await fetch('/api/script',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({niche,topic:$('tp').value})});
- const d=await r.json();if(!r.ok)throw new Error(d.error||'Something went wrong');$('gm').textContent='';
- $('res').innerHTML='<div class="card"><h2>'+esc(d.title||'Your script')+'</h2><p><b>Hook:</b> '+esc(d.hook)+'</p>'+d.scenes.map((s,i)=>'<div class="sc"><b>Scene '+(i+1)+'</b><br>'+esc(s.voiceover)+'<div class="m">Visual: '+esc(s.visual)+'</div></div>').join('')+'<p><b>Caption:</b> '+esc(d.caption)+'</p><p class="m">'+esc((d.hashtags||[]).join(' '))+'</p><button id="vo">Add voiceover &amp; captions</button><p id="vm" class="m"></p><div id="vz"></div></div>';bindVoice(d)}
+ try{const r=await fetch('/api/script',{method:'POST',headers:H(),body:JSON.stringify({niche,topic:$('tp').value})}),d=await r.json();if(!r.ok)throw new Error(d.error||'Something went wrong');$('gm').textContent='';
+ S={title:d.title,caption:d.caption||'',tags:(d.hashtags||[]).join(' '),character:d.character||'',v:null,stale:true,style:null,
+  segs:[{t:d.hook,vis:d.scenes[0].visual,kw:d.scenes[0].keywords||d.title||d.hook,img:null}].concat(d.scenes.map(s=>({t:s.voiceover,vis:s.visual,kw:s.keywords||s.visual,img:null})))};draw()}
  catch(e){$('gm').textContent=e.message;$('gm').className='err'}b.disabled=false};
-function cap(w,t){let i=w.findIndex(x=>t>=x.start&&t<=x.end+.15);if(i<0)i=w.findIndex(x=>x.start>t);if(i<0)i=w.length-1;let g=0;while(g<w.length){let e=g;while(e<w.length-1&&e-g<2&&!/[.!?][\"\\u201d]?$/.test(String(w[e].w||'')))e++;if(i<=e)return w.slice(g,e+1).map((x,j)=>g+j===i?'<span class="hl">'+esc(x.w)+'</span>':esc(x.w)).join(' ');g=e+1}return esc(w[i]?.w||'')}
-function bindVoice(d){$('vo').onclick=async()=>{const b=$('vo');b.disabled=true;$('vm').textContent='Recording voiceover…';$('vm').className='m';
- try{const r=await fetch('/api/voice',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({text:[d.hook].concat(d.scenes.map(s=>s.voiceover)).join(' ')})});
- const v=await r.json();if(!r.ok)throw new Error(v.error||'Something went wrong');$('vm').textContent='';
+$('res').oninput=e=>{const t=e.target,i=t.dataset.i;if(i===undefined)return;const f=t.dataset.f;S.segs[i][f]=t.value;
+ if(f==='t'){S.stale=true;$('vm').textContent='Text changed. Record the voiceover again.'}else{S.segs[i].kw=null;S.segs[i].img=null;const th=$('th'+i);if(th)th.textContent=''}};
+$('res').onclick=async e=>{const id=e.target.id,r=e.target.dataset.r;
+ if(r!==undefined){const b=e.target;b.disabled=true;b.textContent='Drawing…';try{if(!(await genImg(+r)))throw new Error('Could not draw this scene. Try again.');await thumb(+r);b.textContent='Redraw art'}catch(x){$('vm').textContent=x.message;$('vm').className='err';b.textContent='Draw art'}b.disabled=false}
+ if(id==='vo')voice();if(id==='mk')make()};
+async function voice(){const b=$('vo'),m=$('vm');b.disabled=true;m.className='m';m.textContent='Recording voiceover…';
+ try{const r=await fetch('/api/voice',{method:'POST',headers:H(),body:JSON.stringify({text:S.segs.map(x=>x.t).join(' ')})}),v=await r.json();if(!r.ok)throw new Error(v.error||'Something went wrong');S.v=v;S.stale=false;m.textContent='';
  $('vz').innerHTML='<div class="ph"><div id="cp"></div></div><audio id="au" controls style="width:100%" src="data:audio/mpeg;base64,'+v.audio+'"></audio><button id="mk">Make video</button><p id="mm" class="m"></p><div id="mv"></div>';
- const a=$('au'),c=$('cp');const up=()=>{c.innerHTML=cap(v.words,a.currentTime)};a.ontimeupdate=up;a.onplay=()=>{(function f(){up();if(!a.paused&&!a.ended)requestAnimationFrame(f)})()};up();bindMake(d,v)}
- catch(e){$('vm').textContent=e.message;$('vm').className='err'}b.disabled=false}}
-function bindMake(d,v){$('mk').onclick=async()=>{const b=$('mk'),m=$('mm');b.disabled=true;m.className='m';$('mv').innerHTML='';
- try{m.textContent='Uploading voiceover…';const u=(await sb.auth.getUser()).data.user,bin=atob(v.audio),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+ const au=$('au'),c=$('cp'),up=()=>{c.innerHTML=cap(v.words,au.currentTime)};au.ontimeupdate=up;au.onplay=()=>{(function f(){up();if(!au.paused&&!au.ended)requestAnimationFrame(f)})()};up()}
+ catch(e){m.textContent=e.message;m.className='err'}b.disabled=false}
+async function make(){const b=$('mk'),m=$('mm');b.disabled=true;m.className='m';$('mv').innerHTML='';
+ try{if(!S.v||S.stale)throw new Error('Record the voiceover first.');const sty=$('st').value;
+ if(S.style&&S.style!==sty)S.segs.forEach(x=>x.img=null);
+ let imgs=null;
+ if(sty!=='stock'){const need=S.segs.map((x,i)=>x.img?-1:i).filter(i=>i>=0);
+  for(let k=0;k<need.length;k+=3){m.textContent='Drawing scenes… ('+Math.min(k+3,need.length)+' of '+need.length+')';
+   const ok=await Promise.all(need.slice(k,k+3).map(i=>genImg(i)));if(ok.some(z=>!z))throw new Error('Could not draw every scene. Please try again.')}
+  imgs=S.segs.map(x=>x.img);S.segs.forEach((x,i)=>thumb(i))}
+ m.textContent='Uploading voiceover…';
+ const u=(await sb.auth.getUser()).data.user,bin=atob(S.v.audio),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
  const path=u.id+'/'+Date.now()+'.mp3',st=await sb.storage.from('audio').upload(path,new Blob([arr],{type:'audio/mpeg'}),{contentType:'audio/mpeg'});if(st.error)throw new Error('Upload failed: '+st.error.message);
- let imgs=null;const sty=$('st').value;
- if(sty!=='stock'){imgs=[];const vis=[d.scenes[0].visual].concat(d.scenes.map(s=>s.visual));
-  for(let i=0;i<vis.length;i+=3){m.textContent='Drawing scenes '+(i+1)+'-'+Math.min(i+3,vis.length)+' of '+vis.length+'…';
-   const part=await Promise.all(vis.slice(i,i+3).map(async x=>{for(let t=0;t<2;t++){try{const r=await fetch('/api/image',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({style:sty,visual:x,character:d.character||''})}),j=await r.json();if(r.ok)return j.path;if(r.status===429)throw new Error(j.error)}catch(e){if(/limit/i.test(e.message))throw e}}return null}));
-   if(part.some(q=>!q))throw new Error('Could not draw every scene. Please try again.');imgs.push(...part)}}
- const segs=[d.hook].concat(d.scenes.map(s=>s.voiceover)),body=JSON.stringify({path,words:v.words,images:imgs,counts:segs.map(x=>x.trim().split(/\s+/).length),visuals:[d.scenes[0].keywords||d.title||d.hook].concat(d.scenes.map(s=>s.keywords||s.visual))});
+ const body=JSON.stringify({path,words:S.v.words,images:imgs,counts:S.segs.map(x=>x.t.trim().split(/\s+/).length),visuals:S.segs.map(x=>x.kw||x.vis)});
  for(let t=1;t<=2;t++){m.textContent=t>1?'Retrying render…':'Starting render…';
-  const r=await fetch('/api/render',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+tok},body}),j=await r.json();if(!r.ok)throw new Error(j.error||'Render failed');
-  let res=null;for(let k=0;k<60;k++){await new Promise(z=>setTimeout(z,4000));const s=await(await fetch('/api/status?id='+j.id,{headers:{Authorization:'Bearer '+tok}})).json();m.textContent='Rendering… ('+(s.status||'working')+')';if(s.status==='done'||s.status==='failed'){res=s;break}}
-  if(res&&res.status==='done'){m.textContent='';$('mv').innerHTML='<video controls playsinline style="width:100%;max-width:300px" src="'+res.url+'"></video><p><a href="'+res.url+'" target="_blank" rel="noopener">Open / download video</a></p><p class="m">Test videos carry a watermark.</p>';b.disabled=false;return}}
+  const r=await fetch('/api/render',{method:'POST',headers:H(),body}),j=await r.json();if(!r.ok)throw new Error(j.error||'Render failed');
+  let res=null;for(let k=0;k<60;k++){await new Promise(z=>setTimeout(z,4000));const s=await(await fetch('/api/status?id='+j.id,{headers:H()})).json();m.textContent='Rendering… ('+(s.status||'working')+')';if(s.status==='done'||s.status==='failed'){res=s;break}}
+  credits();if(res&&res.status==='done'){m.textContent='';$('mv').innerHTML='<video controls playsinline style="width:100%;max-width:300px" src="'+esc(res.url)+'"></video><p><a href="'+esc(res.url)+'" target="_blank" rel="noopener">Open / download video</a></p><p class="m">Test videos carry a watermark. Want a change? Edit above and click Make video again. Drawn art is reused.</p>';b.disabled=false;return}}
  throw new Error('Render failed twice. Failed renders are not counted. Please try again later.')}
- catch(e){m.textContent=e.message;m.className='err'}b.disabled=false}}
+ catch(e){m.textContent=e.message;m.className='err'}b.disabled=false}
 </script></body></html>
 
