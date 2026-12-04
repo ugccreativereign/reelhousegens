@@ -1,7 +1,7 @@
 const NICHES=['Motivation','Fun facts','Scary stories','Finance tips','History','Fitness'];
 function parse(t){try{const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<=a)return null;
  const j=JSON.parse(t.slice(a,b+1));
- if(j&&j.hook&&typeof j.character==="string"&&Array.isArray(j.scenes)&&j.scenes.length>=3&&j.scenes.length<=10&&j.scenes.every(s=>s&&s.voiceover&&s.visual)){j.caption=j.caption||'';j.hashtags=Array.isArray(j.hashtags)?j.hashtags:[];return j}}catch(e){}return null}
+ if(j&&j.hook&&Array.isArray(j.scenes)&&j.scenes.length>=3&&j.scenes.length<=10&&j.scenes.every(s=>s&&s.voiceover&&s.visual)){j.caption=j.caption||'';j.hashtags=Array.isArray(j.hashtags)?j.hashtags:[];return j}}catch(e){}return null}
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return res.status(405).json({error:'POST only'});
  const U=process.env.SUPABASE_URL,K=process.env.SUPABASE_ANON_KEY,A=process.env.ANTHROPIC_API_KEY;
@@ -15,14 +15,14 @@ module.exports=async(req,res)=>{
  const since=new Date(Date.now()-864e5).toISOString();
  const cr=await fetch(U+'/rest/v1/scripts?select=id&created_at=gte.'+since,{headers:{apikey:K,Authorization:'Bearer '+token,Prefer:'count=exact',Range:'0-0'}});
  const n=parseInt((cr.headers.get('content-range')||'0/0').split('/')[1])||0;
- if(n>=5)return res.status(429).json({error:'Daily free limit reached (5 scripts). Come back tomorrow or upgrade.'});
+ if(n>=(+process.env.SCRIPT_LIMIT||5))return res.status(429).json({error:'Daily free limit reached (5 scripts). Come back tomorrow or upgrade.'});
  const prompt=`Write a 30-second faceless short-form video script (TikTok, Reels, Shorts) in the niche "${niche}"${t?` about: ${t}`:''}.
 Return ONLY JSON: {"title":"","hook":"","character":"","scenes":[{"voiceover":"","visual":"","keywords":""}],"caption":"","hashtags":[""]}
-Rules: hook under 12 words; 5-7 scenes; 70-90 spoken words total; "character" is one short, drawable recurring character description; each "visual" is a concise scene description useful for either stock footage or an illustration; each "keywords" is 2-3 plain concrete English words to search stock video (e.g. "mountain road sunrise"), never abstract words; no guaranteed income, medical or health claims; no real people's names.`;
+Rules: hook under 12 words; 5-7 scenes; 70-90 spoken words total; each "visual" is a short stock-footage idea; each "keywords" is 2-3 plain concrete English words to search stock video (e.g. "mountain road sunrise"), never abstract words; "character" is one short sentence describing the single recurring main character, simple enough to draw (e.g. "a stick figure with a round head and a red scarf"); no guaranteed income, medical or health claims; no real people's names.`;
  let out=null,why='';
  for(let i=0;i<2&&!out;i++){
   try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':A,'anthropic-version':'2023-06-01'},
-   body:JSON.stringify({model:process.env.MODEL||'claude-sonnet-5',max_tokens:2500,messages:[{role:'user',content:prompt}]})});
+   body:JSON.stringify({model:process.env.MODEL||'claude-sonnet-5-5',max_tokens:2500,messages:[{role:'user',content:prompt}]})});
    const d=await r.json();
    const text=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
    out=parse(text);
@@ -34,3 +34,4 @@ Rules: hook under 12 words; 5-7 scenes; 70-90 spoken words total; "character" is
  await fetch(U+'/rest/v1/scripts',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({niche,topic:t,content:out})});
  res.status(200).json(out);
 };
+
