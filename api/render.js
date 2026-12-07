@@ -36,7 +36,8 @@ module.exports=async(req,res)=>{
  const used=new Set();let srcs=[];
  if(useMixed)srcs=await Promise.all(assets.map((a,i)=>a.type==='image'?signed(a.path):footage(a.query,Math.ceil(p.scenes[i].length),PK,used)));else if(useImg)srcs=await Promise.all(images.map(signed));else for(let i=0;i<p.scenes.length;i++)srcs.push(await footage(String(visuals[i]||''),Math.ceil(p.scenes[i].length),PK,used));
  if(srcs.some(x=>!x))return res.status(502).json({error:'Could not load visuals for every scene. Please try again.'});
- const body={timeline:{background:'#000000',tracks:[
+ const site=process.env.SITE_URL||'https://reelhousegen.com';
+ const body={callback:site+'/api/render-callback',timeline:{background:'#000000',tracks:[
   {clips:p.caps.map(c=>({asset:{type:'html',html:'<p>'+c.text.replace(/[<>&]/g,'')+'</p>',css:CSS,width:640,height:260},start:c.start,length:c.length,position:'bottom',offset:{y:0.15}}))},
   {clips:p.scenes.map((s,i)=>(useImg||(useMixed&&assets[i].type==='image'))?{asset:{type:'image',src:srcs[i]},start:s.start,length:s.length,fit:'cover',effect:i%2?'zoomOut':'zoomIn'}:{asset:{type:'video',src:srcs[i],volume:0},start:s.start,length:s.length,fit:'cover'})},
   {clips:[{asset:{type:'audio',src:audio},start:0,length:p.total}]}]},
