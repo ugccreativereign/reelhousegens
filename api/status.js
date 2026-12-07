@@ -12,7 +12,7 @@ module.exports=async(req,res)=>{
  if(!own.ok)return res.status(502).json({error:'Could not check render status'});
  const rows=await own.json();if(!Array.isArray(rows)||!rows.length)return res.status(404).json({error:'Render not found'});
  const row=rows[0];
- if(row.status==='failed')return res.status(200).json({status:'failed',url:null,credit_refunded:true});
+ if(row.status==='failed')return res.status(200).json({status:'failed',url:null,credit_refunded:true,render_id:String(row.id)});
  if(!row.shotstack_id)return res.status(202).json({status:row.status||'submitting',url:null});
  try{
   const r=await fetch('https://api.shotstack.io/stage/render/'+encodeURIComponent(row.shotstack_id),{headers:{'x-api-key':SK}});
@@ -23,6 +23,6 @@ module.exports=async(req,res)=>{
    if(!saved.ok){console.error('render status save failed:',saved.status);return res.status(502).json({error:'Could not save the final render status'})}
    if(x.status==='failed'&&row.status!=='failed'){alertZ('Render failed: '+row.shotstack_id);console.error('render failed:',JSON.stringify(x.error||'').slice(0,300))}
   }
-  res.status(200).json({status:x.status||row.status||'queued',url:x.url||null,credit_refunded:x.status==='failed'});
+  res.status(200).json({status:x.status||row.status||'queued',url:x.url||null,credit_refunded:x.status==='failed',render_id:String(row.id)});
  }catch(e){console.error('status failed:',e.message);res.status(502).json({error:'Could not check render status'})}
 };
