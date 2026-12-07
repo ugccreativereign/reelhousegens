@@ -20,16 +20,20 @@ module.exports=async(req,res)=>{
  const token=(req.headers.authorization||'').replace('Bearer ','');
  const ur=await fetch(U+'/auth/v1/user',{headers:{apikey:K,Authorization:'Bearer '+token}});
  if(!ur.ok)return res.status(401).json({error:'Please log in again'});
- const {niche,topic}=req.body||{};
- if(!NICHES.includes(niche))return res.status(400).json({error:'Pick a niche'});
+ const {niche,topic,durationSeconds,storyDirection}=req.body||{};
+ const n=String(niche||'').trim().slice(0,80);
+ if(!n)return res.status(400).json({error:'Choose or enter a niche'});
+ const duration=Math.max(15,Math.min(90,Math.round(Number(durationSeconds)||30)));
+ const direction=String(storyDirection||'').trim().slice(0,240);
  const t=String(topic||'').slice(0,120);
+ const minWords=Math.round(duration*2.25),maxWords=Math.round(duration*2.8);
  const since=new Date(Date.now()-864e5).toISOString();
  const cr=await fetch(U+'/rest/v1/scripts?select=id&created_at=gte.'+since,{headers:{apikey:K,Authorization:'Bearer '+token,Prefer:'count=exact',Range:'0-0'}});
  const n=parseInt((cr.headers.get('content-range')||'0/0').split('/')[1])||0;
  if(n>=(+process.env.SCRIPT_LIMIT||5))return res.status(429).json({error:'Daily free limit reached (5 scripts). Come back tomorrow or upgrade.'});
- const prompt=`Write a 30-second faceless short-form video script (TikTok, Reels, Shorts) in the niche "${niche}"${t?` about: ${t}`:''}.
+ const prompt=`Write a faceless short-form video script (TikTok, Reels, Shorts), about ${duration} seconds long, in the niche "${n}"${t?` about: ${t}`:''}${direction?` Storytelling direction from the creator: ${direction}`:''}.
 Return ONLY JSON: {"title":"","hook":"","character":"","scenes":[{"voiceover":"","visual":"","keywords":""}],"caption":"","hashtags":[""]}
-Rules: hook under 12 words; 5-7 scenes; 70-90 spoken words total; the hook is spoken once before the scenes; Scene 1 must continue after the hook and must not repeat it; no scene may repeat earlier narration; each "visual" is a short stock-footage idea; each "keywords" is 2-3 plain concrete English words to search stock video (e.g. "mountain road sunrise"), never abstract words; "character" is one short sentence describing the single recurring main character, simple enough to draw (e.g. "a stick figure with a round head and a red scarf"); no guaranteed income, medical or health claims; no real people's names.`;
+Rules: target ${minWords}-${maxWords} spoken words total; hook under 12 words; 3-10 scenes, choosing the scene count that best fits the story; the hook is spoken once before the scenes; Scene 1 must continue after the hook and must not repeat it; no scene may repeat earlier narration; each "visual" is a short stock-footage idea; each "keywords" is 2-3 plain concrete English words to search stock video (e.g. "mountain road sunrise"), never abstract words; "character" is one short sentence describing the single recurring main character, simple enough to draw (e.g. "a stick figure with a round head and a red scarf"); no guaranteed income, medical or health claims; no real people's names.`;
  let out=null,why='';
  for(let i=0;i<2&&!out;i++){
   try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':A,'anthropic-version':'2023-06-01'},
@@ -42,7 +46,7 @@ Rules: hook under 12 words; 5-7 scenes; 70-90 spoken words total; the hook is sp
   }catch(e){why='network '+e.message;console.error('script gen failed:',why)}
  }
  if(!out)return res.status(502).json({error:'Generation failed. Please try again in a moment.'});
- await fetch(U+'/rest/v1/scripts',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({niche,topic:t,content:out})});
+ await fetch(U+'/rest/v1/scripts',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({niche:n,topic:t,content:out})});
  res.status(200).json(out);
 };
 
