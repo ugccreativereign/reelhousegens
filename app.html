@@ -72,7 +72,7 @@ async function make(){const b=$('mk'),m=$('mm');b.disabled=true;m.className='m';
  m.textContent='Uploading voiceover…';
  const u=(await sb.auth.getUser()).data.user,bin=atob(S.v.audio),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
  const path=u.id+'/'+Date.now()+'.mp3',st=await sb.storage.from('audio').upload(path,new Blob([arr],{type:'audio/mpeg'}),{contentType:'audio/mpeg'});if(st.error)throw new Error('Upload failed: '+st.error.message);
- const body=JSON.stringify({path,words:S.v.words,assets,counts:S.segs.map(x=>x.t.trim().split(/\s+/).length),visuals:S.segs.map(x=>x.kw||x.vis)});
+ const body=JSON.stringify({path,words:S.v.words,assets,style:sty,character:S.character,counts:S.segs.map(x=>x.t.trim().split(/\s+/).length),visuals:S.segs.map(x=>x.kw||x.vis)});
  for(let t=1;t<=2;t++){m.textContent=t>1?'Retrying render…':'Starting render…';
   const r=await fetch('/api/render',{method:'POST',headers:H(),body}),j=await r.json();if(!r.ok)throw new Error(j.error||'Render failed');
   let res=null;for(let k=0;k<60;k++){await new Promise(z=>setTimeout(z,4000));const s=await(await fetch('/api/status?id='+j.id,{headers:H()})).json();m.textContent='Rendering… ('+(s.status||'working')+')';if(s.status==='done'||s.status==='failed'){res=s;break}}
