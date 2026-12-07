@@ -79,6 +79,8 @@ create table if not exists public.quality_make_good_requests (
   unique (user_id, render_id)
 );
 alter table public.quality_make_good_requests enable row level security;
+grant select, insert on public.quality_make_good_requests to authenticated;
+grant usage, select on sequence public.quality_make_good_requests_id_seq to authenticated;
 
 do $$
 begin
