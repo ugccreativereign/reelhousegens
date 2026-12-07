@@ -53,8 +53,12 @@ module.exports=async(req,res)=>{
   if(r.ok&&d.response&&d.response.id)id=d.response.id;
   else{
    console.error('render submit failed: status '+r.status+' '+JSON.stringify(d).slice(0,300));
-   if(r.status<500)await failReservation();
-   return res.status(502).json({error:r.status<500?'Render could not start; your credit was returned.':'Render service did not confirm the request. Your credit is being held while the status is checked.'});
+   if(r.status<500){
+    const refunded=await failReservation();
+    if(!refunded.ok){console.error('render refund update failed:',refunded.status);return res.status(502).json({error:'Render did not start, but the credit return could not be confirmed. Contact support.'})}
+    return res.status(502).json({error:'Render could not start; your credit was returned.'});
+   }
+   return res.status(202).json({id:String(renderRowId),status:'submitting',message:'The render service did not confirm the request. Your credit is temporarily held; contact support if it does not resolve.'});
   }
  }catch(e){
   console.error('render submit failed:',e.message);
