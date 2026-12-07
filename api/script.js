@@ -10,7 +10,6 @@ function parse(t){try{const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<=a)r
  if(j&&j.hook&&Array.isArray(j.scenes)&&j.scenes.length>=3&&j.scenes.length<=10&&j.scenes.every(s=>s&&s.voiceover&&s.visual)){
   j.scenes[0].voiceover=stripRepeatedHook(j.hook,j.scenes[0].voiceover);
   if(!j.scenes[0].voiceover)j.scenes.shift();
-  if(j.scenes.length<3)return null;
   j.caption=j.caption||'';j.hashtags=Array.isArray(j.hashtags)?j.hashtags:[];return j
  }}catch(e){}return null}
 module.exports=async(req,res)=>{
@@ -33,7 +32,7 @@ module.exports=async(req,res)=>{
  if(n>=(+process.env.SCRIPT_LIMIT||5))return res.status(429).json({error:'Daily free limit reached (5 scripts). Come back tomorrow or upgrade.'});
  const prompt=`Write a faceless short-form video script (TikTok, Reels, Shorts), about ${duration} seconds long, in the niche "${n}"${t?` about: ${t}`:''}${direction?` Storytelling direction from the creator: ${direction}`:''}.
 Return ONLY JSON: {"title":"","hook":"","character":"","scenes":[{"voiceover":"","visual":"","keywords":""}],"caption":"","hashtags":[""]}
-Rules: target ${minWords}-${maxWords} spoken words total; hook under 12 words; 3-10 scenes, choosing the scene count that best fits the story; the hook is spoken once before the scenes; Scene 1 must continue after the hook and must not repeat it; no scene may repeat earlier narration; each "visual" is a short stock-footage idea; each "keywords" is 2-3 plain concrete English words to search stock video (e.g. "mountain road sunrise"), never abstract words; "character" is one short sentence describing the single recurring main character, simple enough to draw (e.g. "a stick figure with a round head and a red scarf"); no guaranteed income, medical or health claims; no real people's names.`;
+Rules: target ${minWords}-${maxWords} spoken words total; hook under 12 words; 3-10 scenes, choosing the scene count that best fits the story; the hook is spoken once before the scenes; Scene 1 must continue after the hook and must not repeat it; no scene may repeat earlier narration; each "visual" is a concise, concrete scene description that works as either an illustration or stock clip; each "keywords" is 2-3 plain concrete English words to search stock video (e.g. "mountain road sunrise"), never abstract words; "character" is one short sentence describing the single recurring main character, simple enough to draw (e.g. "a stick figure with a round head and a red scarf"); no guaranteed income, medical or health claims; no real people's names.`;
  let out=null,why='';
  for(let i=0;i<2&&!out;i++){
   try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':A,'anthropic-version':'2023-06-01'},
