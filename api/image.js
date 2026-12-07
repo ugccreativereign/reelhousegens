@@ -1,5 +1,5 @@
 const STYLES={
- stick:'Simple hand-drawn stick figure illustration, thick black outlines, plain pale background, minimal detail, expressive stick figure characters',
+ stick:'Hand-drawn storybook environment background, warm paper texture, clean ink outlines, simple pale colors, clear scene composition, open center foreground, no people, no stick figures, no characters, no words, no lettering',
  cartoon:'Flat 2D cartoon illustration, bold outlines, bright flat colors, simple shapes, clean vector look',
  minimal:'Minimal flat illustration, limited calm color palette, simple geometric shapes, lots of negative space'};
 module.exports=async(req,res)=>{
