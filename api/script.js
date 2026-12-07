@@ -1,6 +1,6 @@
 const NICHES=['Motivation','Fun facts','Scary stories','Finance tips','History','Fitness'];
 function stripRepeatedHook(hook,voiceover){
- const words=s=>[...String(s||'').matchAll(/[\\p{L}\\p{N}]+(?:['’][\\p{L}\\p{N}]+)*/gu)];
+ const words=s=>[...String(s||'').matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)];
  const h=words(hook),v=words(voiceover);
  if(!h.length||v.length<h.length||!h.every((x,i)=>x[0].toLowerCase()===v[i][0].toLowerCase()))return String(voiceover||'').trim();
  return String(voiceover||'').slice(v[h.length-1].index+v[h.length-1][0].length).replace(/^[\\s.!?,;:—–-]+/,'').trim();
