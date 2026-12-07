@@ -40,12 +40,31 @@ module.exports=async(req,res)=>{
   {clips:p.scenes.map((s,i)=>useImg?{asset:{type:'image',src:srcs[i]},start:s.start,length:s.length,fit:'cover',effect:i%2?'zoomOut':'zoomIn'}:{asset:{type:'video',src:srcs[i],volume:0},start:s.start,length:s.length,fit:'cover'})},
   {clips:[{asset:{type:'audio',src:audio},start:0,length:p.total}]}]},
   output:{format:'mp4',size:{width:720,height:1280}}};
- let id=null,why='';
- for(let i=0;i<2&&!id;i++){try{const r=await fetch(SH+'/render',{method:'POST',headers:{'x-api-key':SK,'content-type':'application/json'},body:JSON.stringify(body)});
-  const d=await r.json();if(r.ok&&d.response&&d.response.id)id=d.response.id;else{why='status '+r.status+' '+JSON.stringify(d).slice(0,300);console.error('render submit failed:',why);if(r.status>=400&&r.status<500)break}}catch(e){why=e.message;console.error('render submit failed:',why)}}
- if(!id)return res.status(502).json({error:'Could not start the render. Please try again.'});
- await fetch(U+'/rest/v1/renders',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({shotstack_id:id,status:'queued'})});
- res.status(200).json({id});
+ const reserve=await fetch(U+'/rest/v1/rpc/reserve_render',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json'},body:'{}'});
+ if(!reserve.ok)return res.status(500).json({error:'Could not reserve a video credit safely. Please try again.'});
+ const renderRowId=await reserve.json();
+ if(!renderRowId)return res.status(402).json({error:'No credits left. Failed renders are refunded automatically.'});
+ const failReservation=async()=>fetch(U+'/rest/v1/renders?id=eq.'+encodeURIComponent(renderRowId),{method:'PATCH',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({status:'failed'})});
+ let id=null;
+ try{
+  const r=await fetch(SH+'/render',{method:'POST',headers:{'x-api-key':SK,'content-type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(r.ok&&d.response&&d.response.id)id=d.response.id;
+  else{
+   console.error('render submit failed: status '+r.status+' '+JSON.stringify(d).slice(0,300));
+   if(r.status<500)await failReservation();
+   return res.status(502).json({error:r.status<500?'Render could not start; your credit was returned.':'Render service did not confirm the request. Your credit is being held while the status is checked.'});
+  }
+ }catch(e){
+  console.error('render submit failed:',e.message);
+  return res.status(202).json({id:String(renderRowId),status:'submitting',message:'The render service did not confirm the request. Your credit is temporarily held while we check.'});
+ }
+ const saved=await fetch(U+'/rest/v1/renders?id=eq.'+encodeURIComponent(renderRowId),{method:'PATCH',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({shotstack_id:id,status:'queued'})});
+ if(!saved.ok){
+  console.error('render record update failed:',saved.status);
+  return res.status(502).json({error:'The render started, but its status could not be saved. Contact support with render reference '+id+'.'});
+ }
+ res.status(200).json({id:String(renderRowId)});
 };
 module.exports.plan=plan;
 
