@@ -35,8 +35,9 @@ module.exports=async(req,res)=>{
  const ur=await fetch(U+'/auth/v1/user',{headers:{apikey:K,Authorization:'Bearer '+token}});
  if(!ur.ok)return res.status(401).json({error:'Please log in again'});
  const uid=(await ur.json()).id;
- const {path,words,counts,images,assets,style,character,motions}=req.body||{};let {visuals}=req.body||{};const useImg=Array.isArray(images),useMixed=Array.isArray(assets);if(useImg)visuals=images;
+ const {path,words,counts,images,assets,style,character,motions,request_key}=req.body||{};let {visuals}=req.body||{};const useImg=Array.isArray(images),useMixed=Array.isArray(assets);if(useImg)visuals=images;
  if(useImg&&!images.every(q=>typeof q==='string'&&q.startsWith(uid+'/')))return res.status(400).json({error:'Invalid request'});
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(request_key||'')))return res.status(400).json({error:'Invalid render request key'});
  if(useMixed&&(!assets.every(a=>a&&((a.type==='image'&&typeof a.path==='string'&&a.path.startsWith(uid+'/')&&!a.path.includes('..'))||(a.type==='stock'&&typeof a.query==='string'&&a.query.trim())))))return res.status(400).json({error:'Invalid scene visual'});
  if(typeof path!=='string'||!path.startsWith(uid+'/')||!Array.isArray(words)||words.length<5||words.length>400||!Array.isArray(counts)||(!useMixed&&!Array.isArray(visuals))||(!useMixed&&counts.length!==visuals.length)||(useMixed&&counts.length!==assets.length)||counts.length>10)return res.status(400).json({error:'Invalid request'});
  const cr=await fetch(U+'/rest/v1/rpc/my_credits',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json'},body:'{}'});
@@ -62,10 +63,14 @@ module.exports=async(req,res)=>{
   {clips:[{asset:{type:'audio',src:audio},start:0,length:p.total}]}
  ];
  const body={callback:site+'/api/render-callback',timeline:{background:'#000000',tracks},output:{format:'mp4',size:{width:720,height:1280}}};
- const reserve=await fetch(U+'/rest/v1/rpc/reserve_render',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json'},body:'{}'});
+ const reserve=await fetch(U+'/rest/v1/rpc/reserve_render',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({p_request_key:request_key})});
  if(!reserve.ok)return res.status(500).json({error:'Could not reserve a video credit safely. Please try again.'});
- const renderRowId=await reserve.json();
- if(!renderRowId)return res.status(402).json({error:'No credits left. Failed renders are refunded automatically.'});
+ const reservationRows=await reserve.json(),ticket=Array.isArray(reservationRows)&&reservationRows[0];
+ if(!ticket)return res.status(500).json({error:'Could not reserve a video credit safely. Please try again.'});
+ if(ticket.outcome==='no_credits')return res.status(402).json({error:'No credits left. Failed renders are refunded automatically.'});
+ if(ticket.outcome==='retry_limit_reached')return res.status(409).json({error:'This video already used its one automatic retry. Its credit was returned.'});
+ const renderRowId=ticket.render_id;
+ if(ticket.outcome==='already_started')return res.status(200).json({id:String(renderRowId),status:ticket.render_status||'queued'});
  const failReservation=async()=>fetch(U+'/rest/v1/renders?id=eq.'+encodeURIComponent(renderRowId),{method:'PATCH',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({status:'failed'})});
  let id=null;
  try{
@@ -77,7 +82,7 @@ module.exports=async(req,res)=>{
    if(r.status<500){
     const refunded=await failReservation();
     if(!refunded.ok){console.error('render refund update failed:',refunded.status);return res.status(502).json({error:'Render did not start, but the credit return could not be confirmed. Contact support.'})}
-    return res.status(502).json({error:'Render could not start; your credit was returned.'});
+    return res.status(502).json({error:'Render could not start; your credit was returned.',credit_returned:true});
    }
    return res.status(202).json({id:String(renderRowId),status:'submitting',message:'The render service did not confirm the request. Your credit is temporarily held; contact support if it does not resolve.'});
   }
