@@ -35,7 +35,7 @@ module.exports=async(req,res)=>{
  const ur=await fetch(U+'/auth/v1/user',{headers:{apikey:K,Authorization:'Bearer '+token}});
  if(!ur.ok)return res.status(401).json({error:'Please log in again'});
  const uid=(await ur.json()).id;
- const {path,words,counts,images,assets,style,character}=req.body||{};let {visuals}=req.body||{};const useImg=Array.isArray(images),useMixed=Array.isArray(assets);if(useImg)visuals=images;
+ const {path,words,counts,images,assets,style,character,motions}=req.body||{};let {visuals}=req.body||{};const useImg=Array.isArray(images),useMixed=Array.isArray(assets);if(useImg)visuals=images;
  if(useImg&&!images.every(q=>typeof q==='string'&&q.startsWith(uid+'/')))return res.status(400).json({error:'Invalid request'});
  if(useMixed&&(!assets.every(a=>a&&((a.type==='image'&&typeof a.path==='string'&&a.path.startsWith(uid+'/')&&!a.path.includes('..'))||(a.type==='stock'&&typeof a.query==='string'&&a.query.trim())))))return res.status(400).json({error:'Invalid scene visual'});
  if(typeof path!=='string'||!path.startsWith(uid+'/')||!Array.isArray(words)||words.length<5||words.length>400||!Array.isArray(counts)||(!useMixed&&!Array.isArray(visuals))||(!useMixed&&counts.length!==visuals.length)||(useMixed&&counts.length!==assets.length)||counts.length>10)return res.status(400).json({error:'Invalid request'});
@@ -54,7 +54,7 @@ module.exports=async(req,res)=>{
  const site=process.env.SITE_URL||'https://reelhousegen.com';
  const sceneIsImage=i=>useImg||(useMixed&&assets[i].type==='image');
  const sceneClips=p.scenes.map((s,i)=>sceneIsImage(i)?{asset:{type:'image',src:srcs[i]},start:s.start,length:s.length,fit:'cover',effect:i%2?'zoomOut':'zoomIn'}:{asset:{type:'video',src:srcs[i],volume:0},start:s.start,length:s.length,fit:'cover'});
- const figures=style==='stick'?p.scenes.map((scene,i)=>sceneIsImage(i)?stickClip(scene,visuals&&visuals[i],character):null).filter(Boolean):[];
+ const figures=style==='stick'?p.scenes.map((scene,i)=>sceneIsImage(i)?stickClip(scene,(motions&&motions[i])||(visuals&&visuals[i]),character):null).filter(Boolean):[];
  const tracks=[
   {clips:p.caps.map(c=>({asset:{type:'html',html:'<p>'+c.text.replace(/[<>&]/g,'')+'</p>',css:CSS,width:640,height:260},start:c.start,length:c.length,position:'bottom',offset:{y:0.15}}))},
   ...(figures.length?[{clips:figures}]:[]),
