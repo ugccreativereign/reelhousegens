@@ -1,7 +1,11 @@
 module.exports=async(req,res)=>{
  if(req.method!=='GET')return res.status(405).json({error:'GET only'});
  const U=process.env.SUPABASE_URL,K=process.env.SUPABASE_ANON_KEY,E=process.env.ELEVENLABS_API_KEY;
- if(!U||!K||!E)return res.status(500).json({error:'Voice choices are not configured yet'});
+ const missing=[];
+ if(!U)missing.push('SUPABASE_URL');
+ if(!K)missing.push('SUPABASE_ANON_KEY');
+ if(!E)missing.push('ELEVENLABS_API_KEY');
+ if(missing.length){console.error('voice config missing:',missing.join(', '));return res.status(500).json({error:'Voice choices are not configured yet'})}
  const token=(req.headers.authorization||'').replace('Bearer ','');
  const user=await fetch(U+'/auth/v1/user',{headers:{apikey:K,Authorization:'Bearer '+token}});
  if(!user.ok)return res.status(401).json({error:'Please log in again'});
