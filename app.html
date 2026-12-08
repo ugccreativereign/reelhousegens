@@ -95,7 +95,6 @@ async function pollRender(id,m,key,target){
 async function resumeRender(){
  if(recovering||$('app').hidden)return;
  recovering=true;
- const key=pendingRenderKey((await sb.auth.getUser()).data.user?.id||'');
  try{
   const {data:{user}}=await sb.auth.getUser();if(!user)return;
   const renderKey=pendingRenderKey(user.id);let pending=null;
