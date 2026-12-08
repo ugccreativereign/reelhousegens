@@ -28,8 +28,8 @@ module.exports=async(req,res)=>{
  const minWords=Math.round(duration*2.25),maxWords=Math.round(duration*2.8);
  const since=new Date(Date.now()-864e5).toISOString();
  const cr=await fetch(U+'/rest/v1/scripts?select=id&created_at=gte.'+since,{headers:{apikey:K,Authorization:'Bearer '+token,Prefer:'count=exact',Range:'0-0'}});
- const n=parseInt((cr.headers.get('content-range')||'0/0').split('/')[1])||0;
- if(n>=(+process.env.SCRIPT_LIMIT||5))return res.status(429).json({error:'Daily free limit reached (5 scripts). Come back tomorrow or upgrade.'});
+ const scriptCount=parseInt((cr.headers.get('content-range')||'0/0').split('/')[1])||0;
+ if(scriptCount>=(+process.env.SCRIPT_LIMIT||5))return res.status(429).json({error:'Daily free limit reached (5 scripts). Come back tomorrow or upgrade.'});
  const prompt=`Write a faceless short-form video script (TikTok, Reels, Shorts), about ${duration} seconds long, in the niche "${n}"${t?` about: ${t}`:''}${direction?` Storytelling direction from the creator: ${direction}`:''}.
 Return ONLY JSON: {"title":"","hook":"","character":"","scenes":[{"voiceover":"","visual":"","keywords":""}],"caption":"","hashtags":[""]}
 Rules: target ${minWords}-${maxWords} spoken words total; hook under 12 words; 3-10 scenes, choosing the scene count that best fits the story; the hook is spoken once before the scenes; Scene 1 must continue after the hook and must not repeat it; no scene may repeat earlier narration; each "visual" is a concise, concrete scene description that works as either an illustration or stock clip; each "keywords" is 2-3 plain concrete English words to search stock video (e.g. "mountain road sunrise"), never abstract words; "character" is one short sentence describing the single recurring main character, simple enough to draw (e.g. "a stick figure with a round head and a red scarf"); no guaranteed income, medical or health claims; no real people's names.`;
@@ -38,7 +38,7 @@ Rules: target ${minWords}-${maxWords} spoken words total; hook under 12 words; 3
   try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':A,'anthropic-version':'2023-06-01'},
    body:JSON.stringify({model:process.env.MODEL||'claude-sonnet-5-5',max_tokens:2500,messages:[{role:'user',content:prompt}]})});
    const d=await r.json();
-   const text=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
+   const text=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\\n');
    out=parse(text);
    if(!out){why='status '+r.status+(d.error?' '+(d.error.type||'')+': '+(d.error.message||''):'')+' stop='+d.stop_reason+' textlen='+text.length;console.error('script gen failed:',why);
     if(r.status===401||r.status===404||r.status===400)break}
@@ -48,4 +48,3 @@ Rules: target ${minWords}-${maxWords} spoken words total; hook under 12 words; 3
  await fetch(U+'/rest/v1/scripts',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({niche:n,topic:t,content:out})});
  res.status(200).json(out);
 };
-
