@@ -10,11 +10,12 @@ module.exports=async(req,res)=>{
  if(!ur.ok)return res.status(401).json({error:'Please log in again'});
  const text=String((req.body||{}).text||'').replace(/\s+/g,' ').trim().slice(0,900);
  if(text.length<20)return res.status(400).json({error:'Script is too short'});
+ const voice=String((req.body||{}).voice_id||process.env.ELEVENLABS_VOICE_ID||'21m00Tcm4TlvDq8ikWAM').trim();
+ if(!/^[A-Za-z0-9_-]{5,64}$/.test(voice))return res.status(400).json({error:'Choose a valid voice'});
  const since=new Date(Date.now()-864e5).toISOString();
  const cr=await fetch(U+'/rest/v1/voice_log?select=id&created_at=gte.'+since,{headers:{apikey:K,Authorization:'Bearer '+token,Prefer:'count=exact',Range:'0-0'}});
  const n=parseInt((cr.headers.get('content-range')||'0/0').split('/')[1])||0;
  if(n>=(+process.env.VOICE_LIMIT||6))return res.status(429).json({error:'Daily free voiceover limit reached (6).'});
- const voice=process.env.ELEVENLABS_VOICE_ID||'21m00Tcm4TlvDq8ikWAM';
  let out=null,why='';
  for(let i=0;i<2&&!out;i++){
   try{const r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+voice+'/with-timestamps?output_format=mp3_44100_64',{method:'POST',headers:{'xi-api-key':E,'content-type':'application/json'},body:JSON.stringify({text,model_id:'eleven_multilingual_v2'})});
