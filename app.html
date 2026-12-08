@@ -29,7 +29,23 @@ const H=()=>({'content-type':'application/json',Authorization:'Bearer '+tok});
 N.forEach(x=>{const b=document.createElement('button');b.textContent=x;b.onclick=()=>{niche=x;[...$('nl').children].forEach(c=>c.setAttribute('aria-pressed',c===b))};if(x===niche)b.setAttribute('aria-pressed',true);$('nl').appendChild(b)});
 function show(s){tok=s&&s.access_token;$('auth').hidden=!!s;$('app').hidden=!s;$('out').hidden=!s;if(s){credits();loadVoices();if(/paid=1/.test(location.search))$('bm').textContent='Payment received. Your credits will appear in a moment.'}}
 async function credits(){try{const r=await fetch(RHG.url+'/rest/v1/rpc/my_credits',{method:'POST',headers:{apikey:RHG.anon,Authorization:'Bearer '+tok,'content-type':'application/json'},body:'{}'}),n=await r.json();$('cr').textContent=typeof n==='number'?n+' credits':''}catch(e){}}
-async function loadVoices(){try{const r=await fetch('/api/voices',{headers:H()}),d=await r.json();if(!r.ok)throw 0;voiceOptions=d.voices||[];const select=$('voice'),old=select.value;select.innerHTML=voiceOptions.map(v=>'<option value="'+esc(v.voice_id)+'">'+esc(v.name||'Voice')+'</option>').join('')||'<option value="">No voices available</option>';if(voiceOptions.some(v=>v.voice_id===old))select.value=old}catch(e){$('voice').innerHTML='<option value="">Voice list unavailable</option>'}}
+function voiceGroup(v){
+ const labels=v.labels||{},gender=String(labels.gender||'').toLowerCase(),accent=String(labels.accent||'').toLowerCase();
+ if(!['male','female'].includes(gender))return '';
+ if(/american|united states|\\bus\\b/.test(accent))return 'American '+gender;
+ if(/british|\\buk\\b/.test(accent))return 'British '+gender;
+ return '';
+}
+async function loadVoices(){try{
+ const r=await fetch('/api/voices',{headers:H()}),d=await r.json();if(!r.ok)throw 0;
+ voiceOptions=d.voices||[];const select=$('voice'),old=select.value;
+ const groups=['American female','American male','British female','British male'];
+ select.innerHTML=groups.map(group=>{
+  const v=voiceOptions.find(x=>voiceGroup(x)===group&&x.preview_url)||voiceOptions.find(x=>voiceGroup(x)===group);
+  return v?'<option value="'+esc(v.voice_id)+'">'+esc(group)+' — '+esc(v.name||'Voice')+'</option>':'<option value="" disabled>'+esc(group)+' — unavailable</option>';
+ }).join('');
+ if(voiceOptions.some(v=>v.voice_id===old&&voiceGroup(v)))select.value=old;
+}catch(e){$('voice').innerHTML='<option value="">Voice list unavailable</option>'}}
 $('voicePreviewButton').onclick=()=>{const v=voiceOptions.find(x=>x.voice_id===$('voice').value);if(v&&v.preview_url){$('voicePreview').src=v.preview_url;$('voicePreview').hidden=false;$('voicePreview').play().catch(()=>{})}};
 document.addEventListener('click',async e=>{const p=e.target.dataset&&e.target.dataset.buy;if(!p)return;e.target.disabled=true;try{const r=await fetch('/api/checkout',{method:'POST',headers:H(),body:JSON.stringify({pack:p})}),j=await r.json();if(!r.ok)throw new Error(j.error||'Something went wrong');location.href=j.url}catch(x){$('bm').textContent=x.message;$('bm').className='err'}e.target.disabled=false});
 sb.auth.getSession().then(({data})=>show(data.session));sb.auth.onAuthStateChange((_,s)=>show(s));
