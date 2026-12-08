@@ -1,5 +1,8 @@
 const alertZ=m=>process.env.ZAPIER_WEBHOOK_URL?fetch(process.env.ZAPIER_WEBHOOK_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:m,at:new Date().toISOString()})}).catch(()=>{}):null;
 module.exports=async(req,res)=>{
+ res.setHeader('Cache-Control','no-store, no-cache, must-revalidate, proxy-revalidate');
+ res.setHeader('Pragma','no-cache');
+ res.setHeader('Expires','0');
  const U=process.env.SUPABASE_URL,K=process.env.SUPABASE_ANON_KEY,SK=process.env.SHOTSTACK_API_KEY;
  if(!U||!K||!SK)return res.status(500).json({error:'Not configured'});
  const token=(req.headers.authorization||'').replace('Bearer ','');
