@@ -101,7 +101,7 @@ async function resumeRender(){
   try{pending=JSON.parse(localStorage.getItem(renderKey)||'null')}catch(e){}
   if(!pending||!pending.id){
    const since=new Date(Date.now()-24*60*60*1000).toISOString();
-   const {data,error}=await sb.from('renders').select('id,status,created_at').in('status',['queued','submitting']).gte('created_at',since).order('created_at',{ascending:false}).limit(1);
+   const {data,error}=await sb.from('renders').select('id,status,created_at').in('status',['queued','submitting','done']).gte('created_at',since).order('created_at',{ascending:false}).limit(1);
    if(error){console.error('render recovery lookup failed:',error.message);$('res').innerHTML='<div class="card"><p class="err">Could not check your saved render. Your credit remains reserved. Refresh to try again.</p></div>';return}
    const row=data&&data[0];if(row){pending={id:String(row.id)};try{localStorage.setItem(renderKey,JSON.stringify(pending))}catch(e){}}
   }
