@@ -24,10 +24,10 @@ button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}bu
 <script>
 const $=id=>document.getElementById(id),sb=supabase.createClient(RHG.url,RHG.anon);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const N=['Motivation','Fun facts','Scary stories','Finance tips','History','Fitness'];let niche=N[0],tok=null,S=null,voiceOptions=[];
+const N=['Motivation','Fun facts','Scary stories','Finance tips','History','Fitness'];let niche=N[0],tok=null,S=null,voiceOptions=[],recovering=false;
 const H=()=>({'content-type':'application/json',Authorization:'Bearer '+tok});
 N.forEach(x=>{const b=document.createElement('button');b.textContent=x;b.onclick=()=>{niche=x;[...$('nl').children].forEach(c=>c.setAttribute('aria-pressed',c===b))};if(x===niche)b.setAttribute('aria-pressed',true);$('nl').appendChild(b)});
-function show(s){tok=s&&s.access_token;$('auth').hidden=!!s;$('app').hidden=!s;$('out').hidden=!s;if(s){credits();loadVoices();if(/paid=1/.test(location.search))$('bm').textContent='Payment received. Your credits will appear in a moment.'}}
+function show(s){tok=s&&s.access_token;$('auth').hidden=!!s;$('app').hidden=!s;$('out').hidden=!s;if(s){credits();loadVoices();resumeRender();if(/paid=1/.test(location.search))$('bm').textContent='Payment received. Your credits will appear in a moment.'}}
 async function credits(){try{const r=await fetch(RHG.url+'/rest/v1/rpc/my_credits',{method:'POST',headers:{apikey:RHG.anon,Authorization:'Bearer '+tok,'content-type':'application/json'},body:'{}'}),n=await r.json();$('cr').textContent=typeof n==='number'?n+' credits':''}catch(e){}}
 function voiceGroup(v){
  const labels=v.labels||{},gender=String(labels.gender||'').toLowerCase(),accent=String(labels.accent||'').toLowerCase();
@@ -74,6 +74,41 @@ $('res').onchange=e=>{const i=e.target.dataset.i;if(i===undefined||e.target.data
 $('res').onclick=async e=>{const id=e.target.id,r=e.target.dataset.r;
  if(r!==undefined){const b=e.target;b.disabled=true;b.textContent='Drawing…';try{if(!(await genImg(+r)))throw new Error('Could not draw this scene. Try again.');await thumb(+r);b.textContent='Redraw art'}catch(x){$('vm').textContent=x.message;$('vm').className='err';b.textContent='Draw art'}b.disabled=false}
  if(id==='vo')voice();if(id==='mk')make();if(id==='qualityReport')reportQuality(e.target.dataset.id,e.target)};
+function pendingRenderKey(userId){return 'rhg_pending_render:'+userId}
+async function pollRender(id,m,key,target){
+ for(let k=0;k<75;k++){
+  let s;
+  try{const r=await fetch('/api/status?id='+encodeURIComponent(id),{cache:'no-store',headers:H()});s=await r.json();if(!r.ok)throw new Error(s.error||'Status check failed')}
+  catch(e){m.textContent='Still checking the existing render…';await new Promise(z=>setTimeout(z,4000));continue}
+  m.textContent='Rendering… ('+(s.status||'working')+')';
+  if(s.status==='done'&&s.url){
+   localStorage.removeItem(key);credits();
+   target.innerHTML='<video controls playsinline style="width:100%;max-width:300px" src="'+esc(s.url)+'"></video><p><a href="'+esc(s.url)+'" target="_blank" rel="noopener">Open / download video</a></p>';
+   m.textContent='Video ready.';return 'done'
+  }
+  if(s.status==='failed'){localStorage.removeItem(key);credits();m.textContent='Render failed. Its credit has been returned.';return 'failed'}
+  await new Promise(z=>setTimeout(z,4000))
+ }
+ m.textContent='Status check timed out. The render is still saved; refresh to resume checking.';
+ return 'timeout'
+}
+async function resumeRender(){
+ if(recovering||$('app').hidden)return;
+ const {data:{user}}=await sb.auth.getUser();if(!user)return;
+ const key=pendingRenderKey(user.id);let pending=null;
+ try{pending=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+ if(!pending||!pending.id){
+  const since=new Date(Date.now()-24*60*60*1000).toISOString();
+  const {data,error}=await sb.from('renders').select('id,status,created_at').in('status',['queued','submitting']).gte('created_at',since).order('created_at',{ascending:false}).limit(1);
+  if(error)console.error('render recovery lookup failed:',error.message);
+  const row=data&&data[0];if(row){pending={id:String(row.id)};localStorage.setItem(key,JSON.stringify(pending))}
+ }
+ if(!pending||!pending.id)return;
+ recovering=true;
+ $('res').innerHTML='<div class="card"><h2>Resuming your render</h2><p id="resumeMsg" class="m">Checking the saved render…</p><div id="resumeVideo"></div></div>';
+ await pollRender(String(pending.id),$('resumeMsg'),key,$('resumeVideo'));
+ recovering=false
+}
 async function reportQuality(renderId,button){const msg=$('qmsg'),reason=$('qreason').value.trim();button.disabled=true;msg.className='m';msg.textContent='Sending for review…';try{const r=await fetch('/api/quality-report',{method:'POST',headers:H(),body:JSON.stringify({render_id:renderId,reason})}),d=await r.json();if(!r.ok)throw new Error(d.error||'Could not submit the report');msg.textContent='Sent for manual review. Credits are not returned automatically.';button.textContent='Submitted'}catch(e){msg.className='err';msg.textContent=e.message;button.disabled=false}}
 async function voice(){const b=$('vo'),m=$('vm');b.disabled=true;m.className='m';m.textContent='Recording voiceover…';
  try{const r=await fetch('/api/voice',{method:'POST',headers:H(),body:JSON.stringify({text:S.segs.map(x=>x.t).join(' '),voice_id:$('voice').value})}),v=await r.json();if(!r.ok)throw new Error(v.error||'Something went wrong');S.v=v;S.stale=false;m.textContent='';
@@ -94,8 +129,13 @@ async function make(){const b=$('mk'),m=$('mm');b.disabled=true;m.className='m';
  const requestKey=crypto.randomUUID();const body=JSON.stringify({path,words:S.v.words,assets,style:sty,character:S.character,motions:S.segs.map(x=>x.t+' '+x.vis),counts:S.segs.map(x=>x.t.trim().split(/\s+/).length),visuals:S.segs.map(x=>x.kw||x.vis),request_key:requestKey});
  for(let t=1;t<=2;t++){m.textContent=t>1?'Retrying render…':'Starting render…';
   const r=await fetch('/api/render',{method:'POST',headers:H(),body}),j=await r.json();if(!r.ok){if(j.credit_returned&&t===1){m.textContent='The first technical attempt failed. Your credit is available for the one automatic retry.';continue}throw new Error(j.error||'Render failed')}
-  let res=null;for(let k=0;k<60;k++){await new Promise(z=>setTimeout(z,4000));const s=await(await fetch('/api/status?id='+j.id,{cache:'no-store',headers:H()})).json();m.textContent='Rendering… ('+(s.status||'working')+')';if(s.status==='done'||s.status==='failed'){res=s;break}}
-  credits();if(!res)throw new Error('Render status check timed out. Your credit remains reserved; refresh before trying again.');if(res&&res.status==='failed'){m.textContent='This render failed and the credit was returned. Retrying once…';continue}if(res&&res.status==='done'){m.textContent='';$('mv').innerHTML='<video controls playsinline style="width:100%;max-width:300px" src="'+esc(res.url)+'"></video><p><a href="'+esc(res.url)+'" target="_blank" rel="noopener">Open / download video</a></p><p class="m">Test videos carry a watermark. Want a change? Edit above and click Make video again. Drawn art is reused.</p><details style="margin-top:12px"><summary>Report a production quality problem</summary><label for="qreason">Describe a specific problem with this video (reviewed manually)</label><textarea id="qreason" maxlength="500" placeholder="What production issue did you notice?" style="display:block;width:100%;min-height:76px"></textarea><button id="qualityReport" data-id="'+esc(j.id)+'">Submit for review</button><span id="qmsg" class="m"></span><p class="m">An approved make-good is limited to one credit per account in any 30-day period.</p></details>';b.disabled=false;return}}
+  const currentUser=(await sb.auth.getUser()).data.user;if(!currentUser)throw new Error('Please log in again.');
+  const renderKey=pendingRenderKey(currentUser.id);
+  localStorage.setItem(renderKey,JSON.stringify({id:String(j.id)}));
+  const state=await pollRender(String(j.id),m,renderKey,$('mv'));
+  if(state==='timeout')throw new Error('Status check timed out. Refresh the page to resume this saved render.');
+  if(state==='failed'){m.textContent='This render failed and its credit was returned. Retrying once…';continue}
+  if(state==='done'){b.disabled=false;return}}
  throw new Error('Render failed twice. Failed renders are not counted. Please try again later.')}
  catch(e){m.textContent=e.message;m.className='err'}b.disabled=false}
 </script></body></html>
