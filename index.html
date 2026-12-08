@@ -24,5 +24,10 @@ section{padding:42px 0 52px}.section-head{display:flex;align-items:end;justify-c
 <footer><a href="faq.html">FAQ</a><a href="refund.html">Refunds</a><a href="cancellation.html">Cancellation</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><span>© ReelHouseGens</span></footer>
 <footer><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><span>© ReelHouseGens</span></footer></div>
 <script src="config.js"></script><script>
+const slides=[...document.querySelectorAll('.style-slide')],dots=[...document.querySelectorAll('[data-slide]')];let activeSlide=0;
+function showSlide(n){if(!slides.length)return;activeSlide=(n+slides.length)%slides.length;slides.forEach((s,i)=>{s.hidden=i!==activeSlide;s.classList.toggle('active',i===activeSlide)});dots.forEach((d,i)=>d.setAttribute('aria-pressed',String(i===activeSlide)))}
+document.querySelectorAll('[data-carousel]').forEach(b=>b.addEventListener('click',()=>showSlide(activeSlide+Number(b.dataset.carousel))));
+dots.forEach((d,i)=>d.addEventListener('click',()=>showSlide(i)));
+document.getElementById('styleCarousel').addEventListener('keydown',e=>{if(e.key==='ArrowRight')showSlide(activeSlide+1);if(e.key==='ArrowLeft')showSlide(activeSlide-1)});
 document.getElementById('waitlist').addEventListener('submit',async function(e){e.preventDefault();const m=document.getElementById('message');m.textContent='Joining…';try{const r=await fetch(RHG.url+'/rest/v1/waitlist',{method:'POST',headers:{apikey:RHG.anon,Authorization:'Bearer '+RHG.anon,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({email:document.getElementById('email').value})});m.textContent=(r.ok||r.status===409)?'You are on the list. Thank you!':'Something went wrong. Please try again.'}catch(_){m.textContent='Something went wrong. Please try again.'}});
 </script></body></html>
