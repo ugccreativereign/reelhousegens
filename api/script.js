@@ -3,7 +3,7 @@ function stripRepeatedHook(hook,voiceover){
  const words=s=>[...String(s||'').matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)];
  const h=words(hook),v=words(voiceover);
  if(!h.length||v.length<h.length||!h.every((x,i)=>x[0].toLowerCase()===v[i][0].toLowerCase()))return String(voiceover||'').trim();
- return String(voiceover||'').slice(v[h.length-1].index+v[h.length-1][0].length).replace(/^[\\s.!?,;:—–-]+/,'').trim();
+ return String(voiceover||'').slice(v[h.length-1].index+v[h.length-1][0].length).replace(/^[\s.!?,;:—–-]+/,'').trim();
 }
 function parse(t){try{const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<=a)return null;
  const j=JSON.parse(t.slice(a,b+1));
@@ -38,7 +38,7 @@ Rules: target ${minWords}-${maxWords} spoken words total; hook under 12 words; 3
   try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':A,'anthropic-version':'2023-06-01'},
    body:JSON.stringify({model:process.env.MODEL||'claude-sonnet-5-5',max_tokens:2500,messages:[{role:'user',content:prompt}]})});
    const d=await r.json();
-   const text=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\\n');
+   const text=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
    out=parse(text);
    if(!out){why='status '+r.status+(d.error?' '+(d.error.type||'')+': '+(d.error.message||''):'')+' stop='+d.stop_reason+' textlen='+text.length;console.error('script gen failed:',why);
     if(r.status===401||r.status===404||r.status===400)break}
