@@ -16,7 +16,7 @@ button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}bu
 <div id="auth" class="card"><h2>Log in or sign up</h2><input id="em" type="email" placeholder="Email" autocomplete="email"><input id="pw" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
 <button id="li">Log in</button> <button class="g" id="su">Sign up</button><p id="am" class="m"></p></div>
 <div id="app" hidden><div class="card" id="buybox"><div class="row"><b>Credits</b><span class="m">1 credit = 1 video. Failed renders are never charged.</span></div><div class="row" style="margin-top:8px"><button class="g" data-buy="10">Buy 10 credits</button><button class="g" data-buy="30">Buy 30 credits</button></div><p id="bm" class="m"></p></div><div class="card"><h2>1. Pick a niche and style</h2><div class="n" id="nl"></div><input id="customNiche" maxlength="80" placeholder="Or enter any niche"><input id="tp" maxlength="120" placeholder="Optional topic"><label for="dur" class="m">Video length (15–90 seconds)</label><input id="dur" type="number" min="15" max="90" step="5" value="30"><input id="direction" maxlength="240" placeholder="Story format or delivery direction (free text)">
-<select id="st"><option value="stick">Stick figure story illustration</option><option value="cartoon">Flat 2D cartoon</option><option value="minimal">Minimal illustration</option></select><div class="row"><select id="voice" aria-label="Voice"><option>Loading voices…</option></select><button class="g" type="button" id="voicePreviewButton">Preview voice</button></div><audio id="voicePreview" controls hidden style="width:100%"></audio>
+<select id="st"><option value="stick">Stick figure story illustration</option><option value="cartoon">Flat 2D cartoon</option><option value="caption">Caption-only motion edit</option></select><div class="row" id="voiceRow"><select id="voice" aria-label="Voice"><option>Loading voices…</option></select><button class="g" type="button" id="voicePreviewButton">Preview voice</button></div><audio id="voicePreview" controls hidden style="width:100%"></audio>
 <button id="go">Generate script</button><p id="gm" class="m"></p></div><div id="res"></div></div>
 </div>
 <script src="config.js"></script>
@@ -57,19 +57,26 @@ function groups(w){const g=[];let a=0;while(a<w.length){let e=a;while(e<w.length
 function cap(w,t){const G=groups(w);let k=G.findIndex(([a,e])=>t<(e+1<w.length?w[e+1].start:Infinity));if(k<0)k=G.length-1;const [a,e]=G[k];let c=w.findIndex((x,j)=>j>=a&&j<=e&&t<=x.end+.15);if(c<0)c=e;return w.slice(a,e+1).map((x,j)=>a+j===c?'<span class="hl">'+esc(x.w)+'</span>':esc(x.w)).join(' ')}
 async function thumb(i){const x=S.segs[i];if(!x.img)return;const{data}=await sb.storage.from('audio').createSignedUrl(x.img,3600);const el=$('th'+i);if(el&&data)el.innerHTML='<img src="'+data.signedUrl+'" alt="Scene '+i+' art" style="width:72px;border-radius:8px">'}
 function draw(){const sty=$('st').value;
+ $('voiceRow').hidden=sty==='caption';
+ if(sty==='caption'){
+  $('res').innerHTML='<div class="card"><h2>2. Edit your caption reel</h2><p class="m">A silent, text-led reel with animated cards. Edit each line before rendering; no voice or scene images are generated.</p>'
+   +S.segs.map((x,i)=>'<div class="sc"><b>'+(i?'Card '+i:'Opening card')+'</b><textarea data-i="'+i+'" data-f="t" rows="2" maxlength="120">'+esc(x.t)+'</textarea></div>').join('')
+   +'<button id="mk">Make caption reel</button><p id="mm" class="m"></p><div id="mv"></div></div>';
+  return
+ }
  $('res').innerHTML='<div class="card"><h2>2. Edit your reel</h2><p class="m">Edit any line or visual. Each scene can use an illustration or a stock clip. A changed line needs a new voiceover; unchanged scene art is reused.</p>'
  +S.segs.map((x,i)=>'<div class="sc"><b>'+(i?'Scene '+i:'Hook')+'</b><textarea data-i="'+i+'" data-f="t" rows="2">'+esc(x.t)+'</textarea><input data-i="'+i+'" data-f="vis" value="'+esc(x.vis)+'" maxlength="240" aria-label="Visual idea"><select data-i="'+i+'" data-f="assetType" aria-label="Scene visual type"><option value="image" '+(x.assetType!=='stock'?'selected':'')+'>Illustration</option><option value="stock" '+(x.assetType==='stock'?'selected':'')+'>Stock clip</option></select><div class="row"><div id="th'+i+'" class="m"></div>'+(x.assetType==='stock'?'':'<button class="g" data-r="'+i+'">'+(x.img?'Redraw':'Draw')+' art</button>')+'</div></div>').join('')
  +'<p><b>Caption:</b> '+esc(S.caption)+' <span class="m">'+esc(S.tags)+'</span></p><button id="vo">Record voiceover &amp; captions</button><p id="vm" class="m"></p><div id="vz"></div></div>';
  S.segs.forEach((x,i)=>thumb(i))}
 async function genImg(i){const x=S.segs[i];for(let t=0;t<2;t++){try{const r=await fetch('/api/image',{method:'POST',headers:H(),body:JSON.stringify({style:$('st').value==='stock'?'stick':$('st').value,visual:x.vis,character:S.character})}),j=await r.json();if(r.ok){x.img=j.path;S.style=$('st').value;return true}if(r.status===429)throw new Error(j.error)}catch(e){if(/limit/i.test(e.message))throw e}}return false}
-$('st').onchange=()=>{if(S){S.segs.forEach(x=>{x.img=null;x.assetType=$('st').value==='stock'?'stock':'image'});S.v&&0;draw()}};
+$('st').onchange=()=>{$('voiceRow').hidden=$('st').value==='caption';if(S){S.segs.forEach(x=>{x.img=null;x.assetType=$('st').value==='stock'?'stock':'image'});S.v=null;S.stale=true;draw()}};
 $('go').onclick=async()=>{const b=$('go');b.disabled=true;$('gm').textContent='Writing your script…';$('gm').className='m';$('res').innerHTML='';
  try{const r=await fetch('/api/script',{method:'POST',headers:H(),body:JSON.stringify({niche:$('customNiche').value.trim()||niche,topic:$('tp').value,durationSeconds:$('dur').value,storyDirection:$('direction').value,style:$('st').value})}),d=await r.json();if(!r.ok)throw new Error(d.error||'Something went wrong');$('gm').textContent='';
  S={title:d.title,caption:d.caption||'',tags:(d.hashtags||[]).join(' '),character:d.character||'',v:null,stale:true,style:null,
   segs:[{t:d.hook,vis:d.hookVisual||d.scenes[0].visual,kw:d.hookVisual||d.title||d.hook,img:null,assetType:$('st').value==='stock'?'stock':'image'}].concat(d.scenes.map(s=>({t:s.voiceover,vis:s.visual,kw:s.keywords||s.visual,img:null,assetType:$('st').value==='stock'?'stock':'image'})))};draw()}
  catch(e){$('gm').textContent=e.message;$('gm').className='err'}b.disabled=false};
 $('res').oninput=e=>{const t=e.target,i=t.dataset.i;if(i===undefined)return;const f=t.dataset.f;S.segs[i][f]=t.value;
- if(f==='t'){S.stale=true;$('vm').textContent='Text changed. Record the voiceover again.'}else if(f==='vis'){S.segs[i].kw=null;S.segs[i].img=null;const th=$('th'+i);if(th)th.textContent=''}};
+ if(f==='t'){S.stale=true;if($('vm'))$('vm').textContent='Text changed. Record the voiceover again.'}else if(f==='vis'){S.segs[i].kw=null;S.segs[i].img=null;const th=$('th'+i);if(th)th.textContent=''}};
 $('res').onchange=e=>{const i=e.target.dataset.i;if(i===undefined||e.target.dataset.f!=='assetType')return;S.segs[i].assetType=e.target.value;if(e.target.value==='stock')S.segs[i].img=null;draw()};
 $('res').onclick=async e=>{const id=e.target.id,r=e.target.dataset.r;
  if(r!==undefined){const b=e.target;b.disabled=true;b.textContent='Drawing…';try{if(!(await genImg(+r)))throw new Error('Could not draw this scene. Try again.');await thumb(+r);b.textContent='Redraw art'}catch(x){$('vm').textContent=x.message;$('vm').className='err';b.textContent='Draw art'}b.disabled=false}
@@ -119,8 +126,28 @@ async function voice(){const b=$('vo'),m=$('vm');b.disabled=true;m.className='m'
  $('vz').innerHTML='<div class="ph"><div id="cp"></div></div><audio id="au" controls style="width:100%" src="data:audio/mpeg;base64,'+v.audio+'"></audio><button id="mk">Make video</button><p id="mm" class="m"></p><div id="mv"></div>';
  const au=$('au'),c=$('cp'),up=()=>{c.innerHTML=cap(v.words,au.currentTime)};au.ontimeupdate=up;au.onplay=()=>{(function f(){up();if(!au.paused&&!au.ended)requestAnimationFrame(f)})()};up()}
  catch(e){m.textContent=e.message;m.className='err'}b.disabled=false}
+async function submitRender(body,b,m){
+ for(let t=1;t<=2;t++){m.textContent=t>1?'Retrying render…':'Starting render…';
+  const r=await fetch('/api/render',{method:'POST',headers:H(),body}),j=await r.json();if(!r.ok){if(j.credit_returned&&t===1){m.textContent='The first technical attempt failed. Your credit is available for the one automatic retry.';continue}throw new Error(j.error||'Render failed')}
+  const currentUser=(await sb.auth.getUser()).data.user;if(!currentUser)throw new Error('Please log in again.');
+  const renderKey=pendingRenderKey(currentUser.id);
+  localStorage.setItem(renderKey,JSON.stringify({id:String(j.id)}));
+  const state=await pollRender(String(j.id),m,renderKey,$('mv'));
+  if(state==='timeout')throw new Error('Status check timed out. Refresh the page to resume this saved render.');
+  if(state==='failed'){m.textContent='This render failed and its credit was returned. Retrying once…';continue}
+  if(state==='done'){b.disabled=false;return}}
+
+ throw new Error('Render failed twice. Failed renders are not counted. Please try again later.')
+}
 async function make(){const b=$('mk'),m=$('mm');b.disabled=true;m.className='m';$('mv').innerHTML='';
- try{if(!S.v||S.stale)throw new Error('Record the voiceover first.');const sty=$('st').value;
+ try{const sty=$('st').value;
+  if(sty==='caption'){
+   const lines=S.segs.map(x=>x.t.trim());
+   if(lines.some(x=>!x||x.length>120))throw new Error('Each caption card needs 1–120 characters.');
+   const body=JSON.stringify({style:'caption',lines,durationSeconds:Number($('dur').value),request_key:crypto.randomUUID()});
+   await submitRender(body,b,m);return
+  }
+  if(!S.v||S.stale)throw new Error('Record the voiceover first.');
  if(S.style&&S.style!==sty)S.segs.forEach(x=>x.img=null);
  const need=S.segs.map((x,i)=>x.assetType==='stock'?-1:(x.img?-1:i)).filter(i=>i>=0);
  for(let k=0;k<need.length;k+=3){m.textContent='Drawing scenes… ('+Math.min(k+3,need.length)+' of '+need.length+')';
@@ -131,16 +158,7 @@ async function make(){const b=$('mk'),m=$('mm');b.disabled=true;m.className='m';
  const u=(await sb.auth.getUser()).data.user,bin=atob(S.v.audio),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
  const path=u.id+'/'+Date.now()+'.mp3',st=await sb.storage.from('audio').upload(path,new Blob([arr],{type:'audio/mpeg'}),{contentType:'audio/mpeg'});if(st.error)throw new Error('Upload failed: '+st.error.message);
  const requestKey=crypto.randomUUID();const body=JSON.stringify({path,words:S.v.words,assets,style:sty,character:S.character,motions:S.segs.map(x=>x.t+' '+x.vis),counts:S.segs.map(x=>x.t.trim().split(/\s+/).length),visuals:S.segs.map(x=>x.kw||x.vis),request_key:requestKey});
- for(let t=1;t<=2;t++){m.textContent=t>1?'Retrying render…':'Starting render…';
-  const r=await fetch('/api/render',{method:'POST',headers:H(),body}),j=await r.json();if(!r.ok){if(j.credit_returned&&t===1){m.textContent='The first technical attempt failed. Your credit is available for the one automatic retry.';continue}throw new Error(j.error||'Render failed')}
-  const currentUser=(await sb.auth.getUser()).data.user;if(!currentUser)throw new Error('Please log in again.');
-  const renderKey=pendingRenderKey(currentUser.id);
-  localStorage.setItem(renderKey,JSON.stringify({id:String(j.id)}));
-  const state=await pollRender(String(j.id),m,renderKey,$('mv'));
-  if(state==='timeout')throw new Error('Status check timed out. Refresh the page to resume this saved render.');
-  if(state==='failed'){m.textContent='This render failed and its credit was returned. Retrying once…';continue}
-  if(state==='done'){b.disabled=false;return}}
- throw new Error('Render failed twice. Failed renders are not counted. Please try again later.')}
+ await submitRender(body,b,m)}
  catch(e){m.textContent=e.message;m.className='err'}b.disabled=false}
 </script></body></html>
 
