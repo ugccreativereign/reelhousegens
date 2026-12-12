@@ -28,16 +28,28 @@ async function footage(q,min,key,used){const w=String(q||'').split(/\s+/).filter
   const h=(d.hits||[]).find(x=>!used.has(x.id)&&x.duration>=min&&x.videos&&(x.videos.medium||x.videos.small||x.videos.large));
   if(h){const v=h.videos.medium||h.videos.small||h.videos.large;if(v.url){used.add(h.id);return v.url}}}catch(e){console.error('footage failed:',e.message)}}return null}
 
-const CAPTION_PALETTES=[
- {bg:'#101729',fg:'#ffffff',accent:'#80e1ff'},
- {bg:'#f3efe7',fg:'#15223a',accent:'#ef5d52'},
- {bg:'#271d37',fg:'#ffffff',accent:'#efd36e'}
-];
+const CAPTION_SCHEMES={
+ midnight:{bg:'#101729',fg:'#ffffff',accent:'#80e1ff'},
+ warm:{bg:'#f3efe7',fg:'#15223a',accent:'#b9342c'},
+ plum:{bg:'#271d37',fg:'#ffffff',accent:'#efd36e'}
+};
+function colorContrast(a,b){
+ const luminance=h=>{const rgb=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722};
+ const x=luminance(a),y=luminance(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)
+}
+function captionPalette(scheme,colors){
+ if(scheme==='custom'){
+  if(!colors||!['bg','fg','accent'].every(k=>typeof colors[k]==='string'&&/^#[0-9a-f]{6}$/i.test(colors[k])))return null;
+  if(colorContrast(colors.bg,colors.fg)<4.5||colorContrast(colors.bg,colors.accent)<4.5)return null;
+  return {bg:colors.bg,fg:colors.fg,accent:colors.accent}
+ }
+ return CAPTION_SCHEMES[scheme||'midnight']||null
+}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function captionClips(lines,duration){
+function captionClips(lines,duration,palette=CAPTION_SCHEMES.midnight){
  const length=duration/lines.length;
  return lines.map((line,i)=>{
-  const p=CAPTION_PALETTES[i%CAPTION_PALETTES.length];
+  const p=palette;
   const parts=line.trim().split(/\s+/);
   const stagger=Math.min(.1,Math.max(.04,(length-.8)/parts.length));
   const words=parts.map((word,n)=>'<span class="word" style="animation-delay:'+(0.1+n*stagger).toFixed(2)+'s">'+escapeHtml(word)+'</span>').join(' ');
@@ -54,14 +66,15 @@ module.exports=async(req,res)=>{
  const ur=await fetch(U+'/auth/v1/user',{headers:{apikey:K,Authorization:'Bearer '+token}});
  if(!ur.ok)return res.status(401).json({error:'Please log in again'});
  const uid=(await ur.json()).id;
- const {path,words,counts,images,assets,style,character,motions,request_key,lines,durationSeconds}=req.body||{};
+ const {path,words,counts,images,assets,style,character,motions,request_key,lines,durationSeconds,colorScheme,customColors}=req.body||{};
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(request_key||'')))return res.status(400).json({error:'Invalid render request key'});
  let body;
  if(style==='caption'){
   if(!Array.isArray(lines)||lines.length<2||lines.length>11||!lines.every(x=>typeof x==='string'&&x.trim().length>0&&x.trim().length<=120))return res.status(400).json({error:'Invalid caption cards'});
   const duration=Math.max(15,Math.min(90,Math.round(Number(durationSeconds)||15)));
+  const palette=captionPalette(colorScheme,customColors);if(!palette)return res.status(400).json({error:'Choose readable caption colors'});
   const site=process.env.SITE_URL||'https://reelhousegen.com';
-  body={callback:site+'/api/render-callback',timeline:{background:'#101729',tracks:[{clips:captionClips(lines,duration)}]},output:{format:'mp4',size:{width:720,height:1280}}};
+  body={callback:site+'/api/render-callback',timeline:{background:palette.bg,tracks:[{clips:captionClips(lines,duration,palette)}]},output:{format:'mp4',size:{width:720,height:1280}}};
  }else{
 let {visuals}=req.body||{};const useImg=Array.isArray(images),useMixed=Array.isArray(assets);if(useImg)visuals=images;
  if(useImg&&!images.every(q=>typeof q==='string'&&q.startsWith(uid+'/')))return res.status(400).json({error:'Invalid request'});
@@ -126,4 +139,5 @@ let {visuals}=req.body||{};const useImg=Array.isArray(images),useMixed=Array.isA
 };
 module.exports.plan=plan;
 module.exports.captionClips=captionClips;
+module.exports.captionPalette=captionPalette;
 
