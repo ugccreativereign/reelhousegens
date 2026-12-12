@@ -1,6 +1,6 @@
 const STYLES={
  stick:'Hand-drawn stick-figure story illustration. One clear stick-figure character with simple line limbs, expressive pose, and one consistent accent item. Clean ink outlines, warm paper texture, detailed setting, no duplicate characters, no floating body parts',
- cartoon:'Polished flat 2D cartoon illustration with a filled character, expressive face, bold ink outlines, cinematic backdrop and layered lighting. Not a stick figure'
+ anime:'Original cinematic anime and manga illustration, clearly drawn expressive character, coherent anatomy, dynamic panel framing, clean inked contours, rich cel-shaded color, atmospheric detailed background and dramatic lighting. Maintain one consistent character design and outfit across scenes. No stick figures, no photorealism, no 3D render, no copied franchise characters or named artist styles'
 };
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return res.status(405).json({error:'POST only'});
