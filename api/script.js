@@ -25,8 +25,8 @@ module.exports=async(req,res)=>{
  if(!n)return res.status(400).json({error:'Choose or enter a niche'});
  const duration=Math.max(15,Math.min(90,Math.round(Number(durationSeconds)||30)));
  const direction=String(storyDirection||'').trim().slice(0,240);
- const visualStyle=['stick','cartoon','caption','presenter','stock'].includes(style)?style:'cartoon';
- const styleGuide={stick:'one clearly drawn stick figure with simple line limbs and a consistent accent item',cartoon:'a filled 2D cartoon character with expressive facial features and bold outlines; never a stick figure',caption:'no recurring character; write short punchy on-screen text and abstract graphic ideas',presenter:'no recurring character; write short punchy on-screen presentation cards that fit animated science graphics',stock:'a recurring human subject described in realistic stock footage terms'}[visualStyle];
+ const visualStyle=['stick','anime','caption','presenter','stock'].includes(style)?style:'cartoon';
+ const styleGuide={stick:'one clearly drawn stick figure with simple line limbs and a consistent accent item',anime:'one original, fully drawn anime or manga character with expressive features, coherent anatomy, cinematic inked backgrounds, cel shading, and a consistent outfit; never a stick figure',caption:'no recurring character; write short punchy on-screen text and abstract graphic ideas',presenter:'no recurring character; write short punchy on-screen presentation cards that fit animated science graphics',stock:'a recurring human subject described in realistic stock footage terms'}[visualStyle];
  const t=String(topic||'').slice(0,120);
  const minWords=Math.round(duration*2.25),maxWords=Math.round(duration*2.8);
  const since=new Date(Date.now()-864e5).toISOString();
@@ -44,6 +44,10 @@ Rules: target ${visualStyle==='caption'||visualStyle==='presenter'?Math.max(12,M
    const d=await r.json();
    const text=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
    out=parse(text);
+   if(out&&visualStyle==='presenter'){
+    const cards=[out.hook,...out.scenes.map(x=>x.voiceover)];
+    if(cards.length>Math.floor(duration/2)||cards.some(x=>typeof x!=='string'||x.trim().length>75))out=null;
+   }
    if(!out){why='status '+r.status+(d.error?' '+(d.error.type||'')+': '+(d.error.message||''):'')+' stop='+d.stop_reason+' textlen='+text.length;console.error('script gen failed:',why);
     if(r.status===401||r.status===404||r.status===400)break}
   }catch(e){why='network '+e.message;console.error('script gen failed:',why)}
