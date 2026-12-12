@@ -58,16 +58,17 @@ function captionClips(lines,duration,palette=CAPTION_SCHEMES.midnight){
   return {asset:{type:'html5',html,css},start:i*length,length,width:720,height:1280,position:'center'};
  });
 }
-function motionPrototypeClips(){
- const captions=['A THOUGHT FIRES','SIGNALS CROSS THE GAP','A NEW PATH FORMS'];
- return captions.map((caption,i)=>{
+function presenterClips(lines,duration){
+ const length=duration/lines.length;
+ return lines.map((line,i)=>{
+  const caption=escapeHtml(String(line).trim().toUpperCase());
   const pts=Array.from({length:14},(_,n)=>{const angle=(n/14)*Math.PI*2;const rad=n%2?220:255;return {x:360+Math.cos(angle)*rad,y:600+Math.sin(angle)*rad}});
   const links=pts.map((p,n)=>'<line class="link" x1="'+p.x.toFixed(1)+'" y1="'+p.y.toFixed(1)+'" x2="'+pts[(n+3+i*2)%14].x.toFixed(1)+'" y2="'+pts[(n+3+i*2)%14].y.toFixed(1)+'"/>').join('');
   const nodes=pts.map((p,n)=>'<circle class="node" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="'+(n%3===0?10:6)+'"/>').join('');
-  const html='<main><div class="noise"></div><div class="top">REELHOUSEGENS / MOTION STUDY 01</div><svg viewBox="0 0 720 1280" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="halo"><stop offset="0" stop-color="#0b96c7" stop-opacity=".28"/><stop offset="1" stop-color="#090f25" stop-opacity="0"/></radialGradient><linearGradient id="beam"><stop stop-color="#19d1fc"/><stop offset=".55" stop-color="#d495ff"/><stop offset="1" stop-color="#19d1fc"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><ellipse cx="360" cy="600" rx="300" ry="350" fill="url(#halo)"/><g class="grid">'+Array.from({length:11},(_,k)=>'<path d="M0 '+(850+k*35)+' L720 '+(850+k*35)+'"/><path d="M'+(k*72)+' 850 L'+(360+(k-5)*150)+' 1280"/>').join('')+'</g><g class="core"><circle class="ring ring1" cx="360" cy="600" r="155"/><circle class="ring ring2" cx="360" cy="600" r="185"/><circle class="ring ring3" cx="360" cy="600" r="115"/><circle class="center" cx="360" cy="600" r="38"/><circle class="inner" cx="360" cy="600" r="12"/></g><g class="network">'+links+nodes+'</g><g class="comets"><circle class="comet" cx="360" cy="600" r="9"/><circle class="comet" cx="360" cy="600" r="6"/><circle class="comet" cx="360" cy="600" r="4"/></g></svg><div class="caption"><span>0'+(i+1)+' / 03</span><h1>'+caption+'</h1><div class="underline"></div></div><div class="bottom">A CINEMATIC SCIENCE REEL CONCEPT</div></main>';
+  const html='<main><div class="noise"></div><div class="top">REELHOUSEGENS / PRESENTER MODE</div><svg viewBox="0 0 720 1280" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="halo"><stop offset="0" stop-color="#0b96c7" stop-opacity=".28"/><stop offset="1" stop-color="#090f25" stop-opacity="0"/></radialGradient><linearGradient id="beam"><stop stop-color="#19d1fc"/><stop offset=".55" stop-color="#d495ff"/><stop offset="1" stop-color="#19d1fc"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><ellipse cx="360" cy="600" rx="300" ry="350" fill="url(#halo)"/><g class="grid">'+Array.from({length:11},(_,k)=>'<path d="M0 '+(850+k*35)+' L720 '+(850+k*35)+'"/><path d="M'+(k*72)+' 850 L'+(360+(k-5)*150)+' 1280"/>').join('')+'</g><g class="core"><circle class="ring ring1" cx="360" cy="600" r="155"/><circle class="ring ring2" cx="360" cy="600" r="185"/><circle class="ring ring3" cx="360" cy="600" r="115"/><circle class="center" cx="360" cy="600" r="38"/><circle class="inner" cx="360" cy="600" r="12"/></g><g class="network">'+links+nodes+'</g><g class="comets"><circle class="comet" cx="360" cy="600" r="9"/><circle class="comet" cx="360" cy="600" r="6"/><circle class="comet" cx="360" cy="600" r="4"/></g></svg><div class="caption"><span>0'+(i+1)+' / 03</span><h1>'+caption+'</h1><div class="underline"></div></div><div class="bottom">CREATED WITH REELHOUSEGENS</div></main>';
   const css='html,body{margin:0;width:720px;height:1280px;overflow:hidden;background:#070b18;color:#fff;font-family:Arial,sans-serif}*{box-sizing:border-box}main{position:relative;width:720px;height:1280px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#152644 0,#070b18 58%,#030612 100%)}.noise{position:absolute;inset:0;opacity:.12;background:repeating-linear-gradient(0deg,transparent 0,transparent 3px,#8ccce7 4px,transparent 5px)}.top,.bottom{position:absolute;z-index:3;left:55px;font-size:16px;font-weight:700;letter-spacing:3px;color:#82cae9}.top{top:62px}.bottom{bottom:67px;color:#6788a7}svg{position:absolute;inset:0;width:720px;height:1280px}.grid path{fill:none;stroke:#4289b4;stroke-width:1;opacity:.18}.ring{fill:none;stroke:url(#beam);filter:url(#glow)}.ring1{stroke-width:3}.ring2{stroke-width:1;stroke-dasharray:9 19;opacity:.8}.ring3{stroke-width:5;stroke-dasharray:100 24;opacity:.8}.center{fill:#13334a;stroke:#72e5ff;stroke-width:5;filter:url(#glow)}.inner{fill:#f1c2ff;filter:url(#glow)}.link{stroke:url(#beam);stroke-width:2;stroke-dasharray:600;stroke-dashoffset:600;opacity:.7}.node{fill:#7de8ff;filter:url(#glow);opacity:0}.comet{fill:#e9c8ff;filter:url(#glow)}.caption{position:absolute;z-index:4;left:70px;right:55px;top:890px}.caption span{display:block;color:#8aeaff;font-size:22px;letter-spacing:4px;font-weight:800}.caption h1{font-size:55px;line-height:1.05;margin:24px 0 25px;text-transform:uppercase;letter-spacing:-2px;text-shadow:0 4px 18px #000}.underline{height:8px;width:240px;background:#7de8ff;box-shadow:0 0 20px #19d1fc}';
   const js="const t=gsap.timeline();t.from('.core',{scale:0.7,opacity:0,duration:0.5,transformOrigin:'50% 50%'}).to('.ring1',{rotation:75,duration:3.4,transformOrigin:'50% 50%'},0).to('.ring2',{rotation:-110,duration:3.4,transformOrigin:'50% 50%'},0).to('.ring3',{rotation:130,duration:3.4,transformOrigin:'50% 50%'},0).to('.link',{strokeDashoffset:0,duration:1.7,stagger:0.05},0.35).to('.node',{opacity:1,scale:1.4,transformOrigin:'50% 50%',duration:0.25,stagger:0.1},0.6).to('.node',{scale:0.75,duration:0.8,stagger:0.07},1.6).to('.comet',{x:(i+1)*95-190,y:(i+1)*110-240,duration:2.5,stagger:0.15,ease:'sine.inOut'},0.3).from('.caption',{y:90,opacity:0,duration:0.6},0.5).from('.underline',{scaleX:0,transformOrigin:'left',duration:0.5},0.9).to('.network',{rotation:(i%2?8:-8),duration:3,transformOrigin:'50% 50%'},0.7);";
-  return {asset:{type:'html5',html,css,js:js.replaceAll('(i+1)',String(i+1)).replaceAll('i%2',String(i%2))},start:i*4,length:4,width:720,height:1280,position:'center'};
+  return {asset:{type:'html5',html,css,js:js.replaceAll('(i+1)',String(i+1)).replaceAll('i%2',String(i%2)).replace('const t=gsap.timeline();','const t=gsap.timeline();t.timeScale('+String(4/length)+');')},start:i*length,length,width:720,height:1280,position:'center'};
  })
 }
 module.exports=async(req,res)=>{
@@ -81,10 +82,12 @@ module.exports=async(req,res)=>{
  const {path,words,counts,images,assets,style,character,motions,request_key,lines,durationSeconds,colorScheme,customColors}=req.body||{};
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(request_key||'')))return res.status(400).json({error:'Invalid render request key'});
  let body;
- if(style==='motion_prototype'){
-  if(process.env.VERCEL_ENV!=='preview')return res.status(404).json({error:'Unavailable'});
+ if(style==='presenter'){
+  if(!Array.isArray(lines)||lines.length<2||lines.length>11||!lines.every(x=>typeof x==='string'&&x.trim().length>0&&x.trim().length<=75))return res.status(400).json({error:'Use 2–11 presentation cards, up to 75 characters each'});
+  const duration=Math.max(15,Math.min(90,Math.round(Number(durationSeconds)||15)));
+  if(duration/lines.length<2)return res.status(400).json({error:'Give each presentation card at least 2 seconds'});
   const site=process.env.SITE_URL||'https://reelhousegen.com';
-  body={callback:site+'/api/render-callback',timeline:{background:'#070b18',tracks:[{clips:motionPrototypeClips()}]},output:{format:'mp4',size:{width:720,height:1280}}};
+  body={callback:site+'/api/render-callback',timeline:{background:'#070b18',tracks:[{clips:presenterClips(lines,duration)}]},output:{format:'mp4',size:{width:720,height:1280}}};
  }else if(style==='caption'){
   if(!Array.isArray(lines)||lines.length<2||lines.length>11||!lines.every(x=>typeof x==='string'&&x.trim().length>0&&x.trim().length<=120))return res.status(400).json({error:'Invalid caption cards'});
   const duration=Math.max(15,Math.min(90,Math.round(Number(durationSeconds)||15)));
@@ -156,5 +159,5 @@ let {visuals}=req.body||{};const useImg=Array.isArray(images),useMixed=Array.isA
 module.exports.plan=plan;
 module.exports.captionClips=captionClips;
 module.exports.captionPalette=captionPalette;
-module.exports.motionPrototypeClips=motionPrototypeClips;
+module.exports.presenterClips=presenterClips;
 
