@@ -1,7 +1,6 @@
 const STYLES={
  stick:'Hand-drawn stick-figure story illustration. One clear stick-figure character with simple line limbs, expressive pose, and one consistent accent item. Clean ink outlines, warm paper texture, detailed setting, no duplicate characters, no floating body parts',
- cartoon:'Polished flat 2D cartoon illustration with a filled character, expressive face, bold ink outlines, cinematic backdrop and layered lighting. Not a stick figure',
- minimal:'Minimal editorial illustration with a filled geometric character, restrained color palette, simple shapes and generous negative space. No stick-figure line limbs'
+ cartoon:'Polished flat 2D cartoon illustration with a filled character, expressive face, bold ink outlines, cinematic backdrop and layered lighting. Not a stick figure'
 };
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return res.status(405).json({error:'POST only'});
