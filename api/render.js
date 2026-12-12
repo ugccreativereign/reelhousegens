@@ -51,7 +51,8 @@ module.exports=async(req,res)=>{
  const site=process.env.SITE_URL||'https://reelhousegen.com';
  const sceneIsImage=i=>useImg||(useMixed&&assets[i].type==='image');
  const sceneClips=p.scenes.map((s,i)=>sceneIsImage(i)?{asset:{type:'image',src:srcs[i]},start:s.start,length:s.length,fit:'cover',effect:i%2?'zoomOut':'zoomIn'}:{asset:{type:'video',src:srcs[i],volume:0},start:s.start,length:s.length,fit:'cover'});
- const figures=style==='stick'?p.scenes.map((scene,i)=>sceneIsImage(i)?stickClip(scene,(motions&&motions[i])||(visuals&&visuals[i]),character):null).filter(Boolean):[];
+ // Scene images already contain the recurring stick figure. Do not composite a second actor over them.
+ const figures=[];
  const tracks=[
   {clips:p.caps.map(c=>({asset:{type:'html',html:'<p>'+c.text.replace(/[<>&]/g,'')+'</p>',css:CSS,width:640,height:260},start:c.start,length:c.length,position:'bottom',offset:{y:0.15}}))},
   ...(figures.length?[{clips:figures}]:[]),
