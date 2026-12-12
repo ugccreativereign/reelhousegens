@@ -27,17 +27,45 @@ async function footage(q,min,key,used){const w=String(q||'').split(/\s+/).filter
   const r=await fetch('https://pixabay.com/api/videos/?key='+key+'&q='+encodeURIComponent(query)+'&per_page=20&safesearch=true');const d=await r.json();
   const h=(d.hits||[]).find(x=>!used.has(x.id)&&x.duration>=min&&x.videos&&(x.videos.medium||x.videos.small||x.videos.large));
   if(h){const v=h.videos.medium||h.videos.small||h.videos.large;if(v.url){used.add(h.id);return v.url}}}catch(e){console.error('footage failed:',e.message)}}return null}
+
+const CAPTION_PALETTES=[
+ {bg:'#101729',fg:'#ffffff',accent:'#80e1ff'},
+ {bg:'#f3efe7',fg:'#15223a',accent:'#ef5d52'},
+ {bg:'#271d37',fg:'#ffffff',accent:'#efd36e'}
+];
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function captionClips(lines,duration){
+ const length=duration/lines.length;
+ return lines.map((line,i)=>{
+  const p=CAPTION_PALETTES[i%CAPTION_PALETTES.length];
+  const parts=line.trim().split(/\s+/);
+  const stagger=Math.min(.1,Math.max(.04,(length-.8)/parts.length));
+  const words=parts.map((word,n)=>'<span class="word" style="animation-delay:'+(0.1+n*stagger).toFixed(2)+'s">'+escapeHtml(word)+'</span>').join(' ');
+  const html='<main><div class="lines"></div><div class="mark"></div><header>REELHOUSEGENS / CAPTION EDIT</header><section><small>'+String(i+1).padStart(2,'0')+' / '+String(lines.length).padStart(2,'0')+'</small><h1>'+words+'</h1><div class="rule"></div></section><footer>YOUR STORY, IN MOTION.</footer></main>';
+  const css='html,body{margin:0;padding:0;width:720px;height:1280px;overflow:hidden;background:'+p.bg+';color:'+p.fg+';font-family:Arial,sans-serif}*{box-sizing:border-box}main{position:relative;width:720px;height:1280px;overflow:hidden;background:'+p.bg+'}.lines{position:absolute;inset:0;opacity:.11;background:repeating-linear-gradient(155deg,transparent 0,transparent 72px,'+p.accent+' 73px,'+p.accent+' 74px);animation:shift 5s linear both}.mark{position:absolute;left:52px;top:52px;bottom:52px;width:9px;background:'+p.accent+'}header,footer{position:absolute;left:92px;letter-spacing:3px;font-weight:800;font-size:18px}header{top:72px;color:'+p.accent+'}footer{bottom:75px}section{position:absolute;top:280px;bottom:260px;left:92px;right:65px;display:flex;flex-direction:column;justify-content:center}small{color:'+p.accent+';font-size:28px;font-weight:900;letter-spacing:3px;margin-bottom:28px}h1{font-size:66px;line-height:1.1;letter-spacing:-2px;font-weight:900;text-transform:uppercase;overflow-wrap:anywhere;margin:0}.word{display:inline-block;opacity:0;animation:rise .5s ease-out forwards}.rule{width:310px;height:13px;background:'+p.accent+';margin-top:42px;transform-origin:left;animation:grow .65s .25s both}@keyframes rise{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:translateY(0)}}@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes shift{from{transform:translateX(-16px)}to{transform:translateX(16px)}}';
+  return {asset:{type:'html5',html,css},start:i*length,length,width:720,height:1280,position:'center'};
+ });
+}
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return res.status(405).json({error:'POST only'});
  const U=process.env.SUPABASE_URL,K=process.env.SUPABASE_ANON_KEY,SK=process.env.SHOTSTACK_API_KEY,PK=process.env.PIXABAY_API_KEY;
- if(!U||!K||!SK||!PK)return res.status(500).json({error:'Video rendering is not configured yet'});
+ if(!U||!K||!SK)return res.status(500).json({error:'Video rendering is not configured yet'});
  const token=(req.headers.authorization||'').replace('Bearer ','');
  const ur=await fetch(U+'/auth/v1/user',{headers:{apikey:K,Authorization:'Bearer '+token}});
  if(!ur.ok)return res.status(401).json({error:'Please log in again'});
  const uid=(await ur.json()).id;
- const {path,words,counts,images,assets,style,character,motions,request_key}=req.body||{};let {visuals}=req.body||{};const useImg=Array.isArray(images),useMixed=Array.isArray(assets);if(useImg)visuals=images;
- if(useImg&&!images.every(q=>typeof q==='string'&&q.startsWith(uid+'/')))return res.status(400).json({error:'Invalid request'});
+ const {path,words,counts,images,assets,style,character,motions,request_key,lines,durationSeconds}=req.body||{};
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(request_key||'')))return res.status(400).json({error:'Invalid render request key'});
+ let body;
+ if(style==='caption'){
+  if(!Array.isArray(lines)||lines.length<2||lines.length>11||!lines.every(x=>typeof x==='string'&&x.trim().length>0&&x.trim().length<=120))return res.status(400).json({error:'Invalid caption cards'});
+  const duration=Math.max(15,Math.min(90,Math.round(Number(durationSeconds)||15)));
+  const site=process.env.SITE_URL||'https://reelhousegen.com';
+  body={callback:site+'/api/render-callback',timeline:{background:'#101729',tracks:[{clips:captionClips(lines,duration)}]},output:{format:'mp4',size:{width:720,height:1280}}};
+ }else{
+let {visuals}=req.body||{};const useImg=Array.isArray(images),useMixed=Array.isArray(assets);if(useImg)visuals=images;
+ if(useImg&&!images.every(q=>typeof q==='string'&&q.startsWith(uid+'/')))return res.status(400).json({error:'Invalid request'});
+
  if(useMixed&&(!assets.every(a=>a&&((a.type==='image'&&typeof a.path==='string'&&a.path.startsWith(uid+'/')&&!a.path.includes('..'))||(a.type==='stock'&&typeof a.query==='string'&&a.query.trim())))))return res.status(400).json({error:'Invalid scene visual'});
  if(typeof path!=='string'||!path.startsWith(uid+'/')||!Array.isArray(words)||words.length<5||words.length>400||!Array.isArray(counts)||(!useMixed&&!Array.isArray(visuals))||(!useMixed&&counts.length!==visuals.length)||(useMixed&&counts.length!==assets.length)||counts.length>10)return res.status(400).json({error:'Invalid request'});
  const sg=await fetch(U+'/storage/v1/object/sign/audio/'+path,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({expiresIn:3600})});
@@ -59,7 +87,9 @@ module.exports=async(req,res)=>{
   {clips:sceneClips},
   {clips:[{asset:{type:'audio',src:audio},start:0,length:p.total}]}
  ];
- const body={callback:site+'/api/render-callback',timeline:{background:'#000000',tracks},output:{format:'mp4',size:{width:720,height:1280}}};
+ body={callback:site+'/api/render-callback',timeline:{background:'#000000',tracks},output:{format:'mp4',size:{width:720,height:1280}}};
+
+ }
  const reserve=await fetch(U+'/rest/v1/rpc/reserve_render',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({p_request_key:request_key})});
  if(!reserve.ok)return res.status(500).json({error:'Could not reserve a video credit safely. Please try again.'});
  const reservationRows=await reserve.json(),ticket=Array.isArray(reservationRows)&&reservationRows[0];
@@ -95,4 +125,5 @@ module.exports=async(req,res)=>{
  res.status(200).json({id:String(renderRowId)});
 };
 module.exports.plan=plan;
+module.exports.captionClips=captionClips;
 
