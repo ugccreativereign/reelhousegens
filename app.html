@@ -10,25 +10,43 @@ button{background:var(--acc);color:var(--ai);border:0;border-radius:10px;padding
 button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}button:disabled{opacity:.5}
 .n{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0}.n button{background:var(--bg);color:var(--ink);border:1px solid var(--line);text-align:left}.n button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
 .ph{aspect-ratio:9/16;max-width:240px;margin:12px auto;background:#0b0d1c;border-radius:20px;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;font:800 26px/1.2 system-ui;color:#fff}.hl{color:#ffd23f}
-.sc{border-left:3px solid var(--hot);padding-left:12px;margin:14px 0}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.m{color:var(--mute);font-size:14px}.err{color:var(--hot)}
+.sc{border-left:3px solid var(--hot);padding-left:12px;margin:14px 0}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#voiceRow[hidden],#captionInput[hidden],#customColors[hidden],#colorControls[hidden]{display:none}#customColors{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:10px}#customColors input{height:48px;padding:4px}#schemePreview{background:#101729;color:#fff;border-radius:12px;min-height:125px;margin:12px 0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-weight:800;font-size:24px;line-height:1.1;padding:12px}#schemePreview span{color:#80e1ff}.m{color:var(--mute);font-size:14px}.err{color:var(--hot)}
 </style></head><body><div class="w">
 <div style="display:flex;justify-content:space-between;align-items:center"><b><a href="/" style="text-decoration:none;color:inherit">ReelHouseGens</a></b><span class="row"><span id="cr" class="m"></span><button class="g" id="out" hidden>Log out</button></span></div>
 <div id="auth" class="card"><h2>Log in or sign up</h2><input id="em" type="email" placeholder="Email" autocomplete="email"><input id="pw" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
 <button id="li">Log in</button> <button class="g" id="su">Sign up</button><p id="am" class="m"></p></div>
-<div id="app" hidden><div class="card" id="buybox"><div class="row"><b>Credits</b><span class="m">1 credit = 1 video. Failed renders are never charged.</span></div><div class="row" style="margin-top:8px"><button class="g" data-buy="10">Buy 10 credits</button><button class="g" data-buy="30">Buy 30 credits</button></div><p id="bm" class="m"></p></div><div class="card"><h2>1. Pick a niche and style</h2><div class="n" id="nl"></div><input id="tp" maxlength="120" placeholder="Optional topic, e.g. octopus facts">
-<select id="st"><option value="stick">Stick figure</option><option value="cartoon">Flat 2D cartoon</option><option value="minimal">Minimal illustration</option><option value="stock">Stock footage (no AI art)</option></select>
-<button id="go">Generate script</button><p id="gm" class="m"></p></div><div id="res"></div></div>
+<div id="app" hidden><div class="card" id="buybox"><div class="row"><b>Credits</b><span class="m">1 credit = 1 video. Failed renders are never charged.</span></div><div class="row" style="margin-top:8px"><button class="g" data-buy="10">Buy 10 credits</button><button class="g" data-buy="30">Buy 30 credits</button></div><p id="bm" class="m"></p></div><div class="card"><h2>1. Pick a niche and style</h2><div class="n" id="nl"></div><input id="customNiche" maxlength="80" placeholder="Or enter any niche"><input id="tp" maxlength="120" placeholder="Optional topic"><label for="dur" class="m">Video length (15–90 seconds)</label><input id="dur" type="number" min="15" max="90" step="5" value="30"><input id="direction" maxlength="240" placeholder="Story format or delivery direction (free text)">
+<select id="st"><option value="stick">Stick figure story illustration</option><option value="anime">Anime / manga illustration</option><option value="caption">Caption-only motion edit</option><option value="presenter">Presenter Mode — animated graphics</option></select><div class="row" id="voiceRow"><select id="voice" aria-label="Voice"><option>Loading voices…</option></select><button class="g" type="button" id="voicePreviewButton">Preview voice</button></div><audio id="voicePreview" controls hidden style="width:100%"></audio>
+<div id="captionInput" hidden><div id="colorControls"><label for="colorScheme" class="m">Caption color scheme</label><select id="colorScheme"><option value="midnight">Midnight cyan</option><option value="warm">Warm editorial</option><option value="plum">Plum and gold</option><option value="custom">Choose my own colors</option></select><div id="customColors" hidden><label for="colorBg">Background</label><input type="color" id="colorBg" value="#101729"><label for="colorFg">Text</label><input type="color" id="colorFg" value="#ffffff"><label for="colorAccent">Accent</label><input type="color" id="colorAccent" value="#80e1ff"></div><div id="schemePreview" aria-label="Caption color preview"><strong>YOUR NEXT STORY</strong><span>STARTS HERE</span></div><p id="colorMessage" class="m">Choose colors with enough contrast to keep captions readable.</p></div><label for="captionLines" class="m" id="cardLabel">Write your own caption cards, one line per card (2–11 lines)</label><textarea id="captionLines" rows="6" placeholder="One small idea can change your day&#10;Write it down&#10;Take one step&#10;See what opens"></textarea><button type="button" class="g" id="useCaption">Use my captions</button></div><button id="go">Generate script</button><p id="gm" class="m"></p></div><div id="res"></div></div>
 </div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),sb=supabase.createClient(RHG.url,RHG.anon);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const N=['Motivation','Fun facts','Scary stories','Finance tips','History','Fitness'];let niche=N[0],tok=null,S=null;
+const N=['Motivation','Fun facts','Scary stories','Finance tips','History','Fitness'];let niche=N[0],tok=null,S=null,voiceOptions=[],recovering=false;
 const H=()=>({'content-type':'application/json',Authorization:'Bearer '+tok});
 N.forEach(x=>{const b=document.createElement('button');b.textContent=x;b.onclick=()=>{niche=x;[...$('nl').children].forEach(c=>c.setAttribute('aria-pressed',c===b))};if(x===niche)b.setAttribute('aria-pressed',true);$('nl').appendChild(b)});
-function show(s){tok=s&&s.access_token;$('auth').hidden=!!s;$('app').hidden=!s;$('out').hidden=!s;if(s){credits();if(/paid=1/.test(location.search))$('bm').textContent='Payment received. Your credits will appear in a moment.'}}
+function show(s){tok=s&&s.access_token;$('auth').hidden=!!s;$('app').hidden=!s;$('out').hidden=!s;if(s){credits();loadVoices();resumeRender();if(/paid=1/.test(location.search))$('bm').textContent='Payment received. Your credits will appear in a moment.'}}
 async function credits(){try{const r=await fetch(RHG.url+'/rest/v1/rpc/my_credits',{method:'POST',headers:{apikey:RHG.anon,Authorization:'Bearer '+tok,'content-type':'application/json'},body:'{}'}),n=await r.json();$('cr').textContent=typeof n==='number'?n+' credits':''}catch(e){}}
+function voiceGroup(v){
+ const labels=v.labels||{},gender=String(labels.gender||'').toLowerCase(),accent=String(labels.accent||'').toLowerCase();
+ if(!['male','female'].includes(gender))return '';
+ if(/american|united states|\\bus\\b/.test(accent))return 'American '+gender;
+ if(/british|\\buk\\b/.test(accent))return 'British '+gender;
+ return '';
+}
+async function loadVoices(){try{
+ const r=await fetch('/api/voices',{headers:H()}),d=await r.json();if(!r.ok)throw 0;
+ voiceOptions=d.voices||[];const select=$('voice'),old=select.value;
+ const groups=['American female','American male','British female','British male'];
+ select.innerHTML=groups.map(group=>{
+  const v=voiceOptions.find(x=>voiceGroup(x)===group&&x.preview_url)||voiceOptions.find(x=>voiceGroup(x)===group);
+  return v?'<option value="'+esc(v.voice_id)+'">'+esc(group)+' — '+esc(v.name||'Voice')+'</option>':'<option value="" disabled>'+esc(group)+' — unavailable</option>';
+ }).join('');
+ if(voiceOptions.some(v=>v.voice_id===old&&voiceGroup(v)))select.value=old;
+}catch(e){$('voice').innerHTML='<option value="">Voice list unavailable</option>'}}
+$('voicePreviewButton').onclick=()=>{const v=voiceOptions.find(x=>x.voice_id===$('voice').value);if(v&&v.preview_url){$('voicePreview').src=v.preview_url;$('voicePreview').hidden=false;$('voicePreview').play().catch(()=>{})}};
 document.addEventListener('click',async e=>{const p=e.target.dataset&&e.target.dataset.buy;if(!p)return;e.target.disabled=true;try{const r=await fetch('/api/checkout',{method:'POST',headers:H(),body:JSON.stringify({pack:p})}),j=await r.json();if(!r.ok)throw new Error(j.error||'Something went wrong');location.href=j.url}catch(x){$('bm').textContent=x.message;$('bm').className='err'}e.target.disabled=false});
 sb.auth.getSession().then(({data})=>show(data.session));sb.auth.onAuthStateChange((_,s)=>show(s));
 async function a(fn){$('am').textContent='';const{error,data}=await fn();if(error)$('am').innerHTML='<span class="err">'+esc(error.message)+'</span>';else if(data&&data.user&&!data.session)$('am').textContent='Check your email to confirm your account, then log in.'}
@@ -39,44 +57,116 @@ function groups(w){const g=[];let a=0;while(a<w.length){let e=a;while(e<w.length
 function cap(w,t){const G=groups(w);let k=G.findIndex(([a,e])=>t<(e+1<w.length?w[e+1].start:Infinity));if(k<0)k=G.length-1;const [a,e]=G[k];let c=w.findIndex((x,j)=>j>=a&&j<=e&&t<=x.end+.15);if(c<0)c=e;return w.slice(a,e+1).map((x,j)=>a+j===c?'<span class="hl">'+esc(x.w)+'</span>':esc(x.w)).join(' ')}
 async function thumb(i){const x=S.segs[i];if(!x.img)return;const{data}=await sb.storage.from('audio').createSignedUrl(x.img,3600);const el=$('th'+i);if(el&&data)el.innerHTML='<img src="'+data.signedUrl+'" alt="Scene '+i+' art" style="width:72px;border-radius:8px">'}
 function draw(){const sty=$('st').value;
- $('res').innerHTML='<div class="card"><h2>2. Edit your reel</h2><p class="m">Change any line or visual idea. A changed line means re-recording the voiceover. A changed visual idea clears that scene’s art.</p>'
- +S.segs.map((x,i)=>'<div class="sc"><b>'+(i?'Scene '+i:'Hook')+'</b><textarea data-i="'+i+'" data-f="t" rows="2">'+esc(x.t)+'</textarea><input data-i="'+i+'" data-f="vis" value="'+esc(x.vis)+'" maxlength="240" aria-label="Visual idea"><div class="row"><div id="th'+i+'" class="m"></div>'+(sty==='stock'?'':'<button class="g" data-r="'+i+'">'+(x.img?'Redraw':'Draw')+' art</button>')+'</div></div>').join('')
+ $('voiceRow').hidden=sty==='caption'||sty==='presenter';
+ if(sty==='caption'||sty==='presenter'){
+  const presenter=sty==='presenter';
+  $('res').innerHTML='<div class="card"><h2>2. Edit your '+(presenter?'presentation':'caption reel')+'</h2><p class="m">'+(presenter?'A silent, text-led reel with animated network graphics. Keep each card short and allow at least two seconds per card.':'A silent, text-led reel with animated cards. Edit each line before rendering; no voice or scene images are generated.')+'</p>'
+   +S.segs.map((x,i)=>'<div class="sc"><b>'+(i?'Card '+i:'Opening card')+'</b><textarea data-i="'+i+'" data-f="t" rows="2" maxlength="'+(presenter?75:120)+'">'+esc(x.t)+'</textarea></div>').join('')
+   +'<button id="mk">Make '+(presenter?'Presenter Mode':'caption')+' reel</button><p id="mm" class="m"></p><div id="mv"></div></div>';
+  return
+ }
+ $('res').innerHTML='<div class="card"><h2>2. Edit your reel</h2><p class="m">Edit any line or visual. Each scene can use an illustration or a stock clip. A changed line needs a new voiceover; unchanged scene art is reused.</p>'
+ +S.segs.map((x,i)=>'<div class="sc"><b>'+(i?'Scene '+i:'Hook')+'</b><textarea data-i="'+i+'" data-f="t" rows="2">'+esc(x.t)+'</textarea><input data-i="'+i+'" data-f="vis" value="'+esc(x.vis)+'" maxlength="240" aria-label="Visual idea"><select data-i="'+i+'" data-f="assetType" aria-label="Scene visual type"><option value="image" '+(x.assetType!=='stock'?'selected':'')+'>Illustration</option><option value="stock" '+(x.assetType==='stock'?'selected':'')+'>Stock clip</option></select><div class="row"><div id="th'+i+'" class="m"></div>'+(x.assetType==='stock'?'':'<button class="g" data-r="'+i+'">'+(x.img?'Redraw':'Draw')+' art</button>')+'</div></div>').join('')
  +'<p><b>Caption:</b> '+esc(S.caption)+' <span class="m">'+esc(S.tags)+'</span></p><button id="vo">Record voiceover &amp; captions</button><p id="vm" class="m"></p><div id="vz"></div></div>';
  S.segs.forEach((x,i)=>thumb(i))}
-async function genImg(i){const x=S.segs[i];for(let t=0;t<2;t++){try{const r=await fetch('/api/image',{method:'POST',headers:H(),body:JSON.stringify({style:$('st').value,visual:x.vis,character:S.character})}),j=await r.json();if(r.ok){x.img=j.path;S.style=$('st').value;return true}if(r.status===429)throw new Error(j.error)}catch(e){if(/limit/i.test(e.message))throw e}}return false}
-$('st').onchange=()=>{if(S){S.segs.forEach(x=>x.img=null);S.v&&0;draw()}};
+async function genImg(i){const x=S.segs[i];for(let t=0;t<2;t++){try{const r=await fetch('/api/image',{method:'POST',headers:H(),body:JSON.stringify({style:$('st').value==='stock'?'stick':$('st').value,visual:x.vis,character:S.character})}),j=await r.json();if(r.ok){x.img=j.path;S.style=$('st').value;return true}if(r.status===429)throw new Error(j.error)}catch(e){if(/limit/i.test(e.message))throw e}}return false}
+const CAPTION_SCHEMES={midnight:{bg:'#101729',fg:'#ffffff',accent:'#80e1ff'},warm:{bg:'#f3efe7',fg:'#15223a',accent:'#b9342c'},plum:{bg:'#271d37',fg:'#ffffff',accent:'#efd36e'}};
+function contrast(a,b){const L=h=>{const c=h.match(/[a-f\d]{2}/gi).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function updateSchemePreview(){const scheme=$('colorScheme').value,colors=CAPTION_SCHEMES[scheme]||{bg:$('colorBg').value,fg:$('colorFg').value,accent:$('colorAccent').value};$('customColors').hidden=scheme!=='custom';if(scheme!=='custom'){ $('colorBg').value=colors.bg;$('colorFg').value=colors.fg;$('colorAccent').value=colors.accent }const p=$('schemePreview');p.style.background=colors.bg;p.style.color=colors.fg;p.querySelector('span').style.color=colors.accent;const ok=contrast(colors.bg,colors.fg)>=4.5&&contrast(colors.bg,colors.accent)>=4.5;$('colorMessage').textContent=ok?'Captions will be readable with this scheme.':'These colors are too close together. Choose higher contrast colors.';$('colorMessage').className=ok?'m':'err';return ok}
+$('colorScheme').onchange=updateSchemePreview;for(const id of ['colorBg','colorFg','colorAccent'])$(id).oninput=()=>{$('colorScheme').value='custom';updateSchemePreview()};updateSchemePreview();
+$('st').onchange=()=>{const textOnly=['caption','presenter'].includes($('st').value);$('voiceRow').hidden=textOnly;$('voicePreview').hidden=textOnly;$('captionInput').hidden=!textOnly;$('colorControls').hidden=$('st').value!=='caption';$('cardLabel').textContent=$('st').value==='presenter'?'Write your presentation cards, one line per card (2–11 lines)':'Write your own caption cards, one line per card (2–11 lines)';$('useCaption').textContent=$('st').value==='presenter'?'Use my cards':'Use my captions';if(S&&S.manual&&!textOnly){S=null;$('res').innerHTML='';return}if(S){S.segs.forEach(x=>{x.img=null;x.assetType=textOnly?'caption':$('st').value==='stock'?'stock':'image'});S.v=null;S.stale=true;draw()}};
+$('useCaption').onclick=()=>{const lines=$('captionLines').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),sty=$('st').value,max=sty==='presenter'?75:120;if(lines.length<2||lines.length>11||lines.some(x=>x.length>max)){$('gm').textContent='Enter 2–11 lines, up to '+max+' characters each.';$('gm').className='err';return}$('gm').textContent='';S={title:sty==='presenter'?'My presentation':'My caption edit',caption:'',tags:'',character:'',v:null,stale:false,style:sty,manual:true,segs:lines.map(t=>({t,vis:'',kw:'',img:null,assetType:'caption'}))};draw()};
 $('go').onclick=async()=>{const b=$('go');b.disabled=true;$('gm').textContent='Writing your script…';$('gm').className='m';$('res').innerHTML='';
- try{const r=await fetch('/api/script',{method:'POST',headers:H(),body:JSON.stringify({niche,topic:$('tp').value})}),d=await r.json();if(!r.ok)throw new Error(d.error||'Something went wrong');$('gm').textContent='';
+ try{const r=await fetch('/api/script',{method:'POST',headers:H(),body:JSON.stringify({niche:$('customNiche').value.trim()||niche,topic:$('tp').value,durationSeconds:$('dur').value,storyDirection:$('direction').value,style:$('st').value})}),d=await r.json();if(!r.ok)throw new Error(d.error||'Something went wrong');$('gm').textContent='';
  S={title:d.title,caption:d.caption||'',tags:(d.hashtags||[]).join(' '),character:d.character||'',v:null,stale:true,style:null,
-  segs:[{t:d.hook,vis:d.scenes[0].visual,kw:d.scenes[0].keywords||d.title||d.hook,img:null}].concat(d.scenes.map(s=>({t:s.voiceover,vis:s.visual,kw:s.keywords||s.visual,img:null})))};draw()}
+  segs:[{t:d.hook,vis:d.hookVisual||d.scenes[0].visual,kw:d.hookVisual||d.title||d.hook,img:null,assetType:$('st').value==='stock'?'stock':'image'}].concat(d.scenes.map(s=>({t:s.voiceover,vis:s.visual,kw:s.keywords||s.visual,img:null,assetType:$('st').value==='stock'?'stock':'image'})))};draw()}
  catch(e){$('gm').textContent=e.message;$('gm').className='err'}b.disabled=false};
 $('res').oninput=e=>{const t=e.target,i=t.dataset.i;if(i===undefined)return;const f=t.dataset.f;S.segs[i][f]=t.value;
- if(f==='t'){S.stale=true;$('vm').textContent='Text changed. Record the voiceover again.'}else{S.segs[i].kw=null;S.segs[i].img=null;const th=$('th'+i);if(th)th.textContent=''}};
+ if(f==='t'){S.stale=true;if($('vm'))$('vm').textContent='Text changed. Record the voiceover again.'}else if(f==='vis'){S.segs[i].kw=null;S.segs[i].img=null;const th=$('th'+i);if(th)th.textContent=''}};
+$('res').onchange=e=>{const i=e.target.dataset.i;if(i===undefined||e.target.dataset.f!=='assetType')return;S.segs[i].assetType=e.target.value;if(e.target.value==='stock')S.segs[i].img=null;draw()};
 $('res').onclick=async e=>{const id=e.target.id,r=e.target.dataset.r;
  if(r!==undefined){const b=e.target;b.disabled=true;b.textContent='Drawing…';try{if(!(await genImg(+r)))throw new Error('Could not draw this scene. Try again.');await thumb(+r);b.textContent='Redraw art'}catch(x){$('vm').textContent=x.message;$('vm').className='err';b.textContent='Draw art'}b.disabled=false}
- if(id==='vo')voice();if(id==='mk')make()};
+ if(id==='vo')voice();if(id==='mk')make();if(id==='qualityReport')reportQuality(e.target.dataset.id,e.target)};
+function pendingRenderKey(userId){return 'rhg_pending_render:'+userId}
+async function pollRender(id,m,key,target){
+ for(let k=0;k<75;k++){
+  let s;
+  try{const r=await fetch('/api/status?id='+encodeURIComponent(id),{cache:'no-store',headers:H()});s=await r.json();if(!r.ok)throw new Error(s.error||'Status check failed')}
+  catch(e){m.textContent='Still checking the existing render…';await new Promise(z=>setTimeout(z,4000));continue}
+  m.textContent='Rendering… ('+(s.status||'working')+')';
+  if(s.status==='done'&&s.url){
+   try{localStorage.removeItem(key)}catch(e){}credits();
+   target.innerHTML='<video controls playsinline style="width:100%;max-width:300px" src="'+esc(s.url)+'"></video><p><a href="'+esc(s.url)+'" target="_blank" rel="noopener">Open / download video</a></p>';
+   m.textContent='Video ready.';return 'done'
+  }
+  if(s.status==='failed'){try{localStorage.removeItem(key)}catch(e){}credits();m.textContent='Render failed. Its credit has been returned.';return 'failed'}
+  await new Promise(z=>setTimeout(z,4000))
+ }
+ m.textContent='Status check timed out. The render is still saved; refresh to resume checking.';
+ return 'timeout'
+}
+async function resumeRender(){
+ if(recovering||$('app').hidden)return;
+ recovering=true;
+ try{
+  const {data:{user}}=await sb.auth.getUser();if(!user)return;
+  const renderKey=pendingRenderKey(user.id);let pending=null;
+  try{pending=JSON.parse(localStorage.getItem(renderKey)||'null')}catch(e){}
+  if(!pending||!pending.id){
+   const since=new Date(Date.now()-24*60*60*1000).toISOString();
+   const {data,error}=await sb.from('renders').select('id,status,created_at').in('status',['queued','submitting','done']).gte('created_at',since).order('created_at',{ascending:false}).limit(1);
+   if(error){console.error('render recovery lookup failed:',error.message);$('res').innerHTML='<div class="card"><p class="err">Could not check your saved render. Your credit remains reserved. Refresh to try again.</p></div>';return}
+   const row=data&&data[0];if(row){pending={id:String(row.id)};try{localStorage.setItem(renderKey,JSON.stringify(pending))}catch(e){}}
+  }
+  if(!pending||!pending.id)return;
+  $('res').innerHTML='<div class="card"><h2>Resuming your render</h2><p id="resumeMsg" class="m">Checking the saved render…</p><div id="resumeVideo"></div></div>';
+  await pollRender(String(pending.id),$('resumeMsg'),renderKey,$('resumeVideo'));
+ }catch(e){
+  console.error('render recovery failed:',e.message);
+  $('res').innerHTML='<div class="card"><p class="err">Could not resume the saved render. Your credit remains reserved. Refresh to try again.</p></div>';
+ }finally{recovering=false}
+}
+async function reportQuality(renderId,button){const msg=$('qmsg'),reason=$('qreason').value.trim();button.disabled=true;msg.className='m';msg.textContent='Sending for review…';try{const r=await fetch('/api/quality-report',{method:'POST',headers:H(),body:JSON.stringify({render_id:renderId,reason})}),d=await r.json();if(!r.ok)throw new Error(d.error||'Could not submit the report');msg.textContent='Sent for manual review. Credits are not returned automatically.';button.textContent='Submitted'}catch(e){msg.className='err';msg.textContent=e.message;button.disabled=false}}
 async function voice(){const b=$('vo'),m=$('vm');b.disabled=true;m.className='m';m.textContent='Recording voiceover…';
- try{const r=await fetch('/api/voice',{method:'POST',headers:H(),body:JSON.stringify({text:S.segs.map(x=>x.t).join(' ')})}),v=await r.json();if(!r.ok)throw new Error(v.error||'Something went wrong');S.v=v;S.stale=false;m.textContent='';
+ try{const r=await fetch('/api/voice',{method:'POST',headers:H(),body:JSON.stringify({text:S.segs.map(x=>x.t).join(' '),voice_id:$('voice').value})}),v=await r.json();if(!r.ok)throw new Error(v.error||'Something went wrong');S.v=v;S.stale=false;m.textContent='';
  $('vz').innerHTML='<div class="ph"><div id="cp"></div></div><audio id="au" controls style="width:100%" src="data:audio/mpeg;base64,'+v.audio+'"></audio><button id="mk">Make video</button><p id="mm" class="m"></p><div id="mv"></div>';
  const au=$('au'),c=$('cp'),up=()=>{c.innerHTML=cap(v.words,au.currentTime)};au.ontimeupdate=up;au.onplay=()=>{(function f(){up();if(!au.paused&&!au.ended)requestAnimationFrame(f)})()};up()}
  catch(e){m.textContent=e.message;m.className='err'}b.disabled=false}
+async function submitRender(body,b,m){
+ for(let t=1;t<=2;t++){m.textContent=t>1?'Retrying render…':'Starting render…';
+  const r=await fetch('/api/render',{method:'POST',headers:H(),body}),j=await r.json();if(!r.ok){if(j.credit_returned&&t===1){m.textContent='The first technical attempt failed. Your credit is available for the one automatic retry.';continue}throw new Error(j.error||'Render failed')}
+  const currentUser=(await sb.auth.getUser()).data.user;if(!currentUser)throw new Error('Please log in again.');
+  const renderKey=pendingRenderKey(currentUser.id);
+  localStorage.setItem(renderKey,JSON.stringify({id:String(j.id)}));
+  const state=await pollRender(String(j.id),m,renderKey,$('mv'));
+  if(state==='timeout')throw new Error('Status check timed out. Refresh the page to resume this saved render.');
+  if(state==='failed'){m.textContent='This render failed and its credit was returned. Retrying once…';continue}
+  if(state==='done'){b.disabled=false;return}}
+
+ throw new Error('Render failed twice. Failed renders are not counted. Please try again later.')
+}
 async function make(){const b=$('mk'),m=$('mm');b.disabled=true;m.className='m';$('mv').innerHTML='';
- try{if(!S.v||S.stale)throw new Error('Record the voiceover first.');const sty=$('st').value;
+ try{const sty=$('st').value;
+  if(sty==='caption'||sty==='presenter'){
+   const lines=S.segs.map(x=>x.t.trim()),duration=Number($('dur').value),max=sty==='presenter'?75:120;
+   if(lines.some(x=>!x||x.length>max))throw new Error('Each card needs 1–'+max+' characters.');
+   if(sty==='presenter'&&duration/lines.length<2)throw new Error('Give each Presenter Mode card at least two seconds. Shorten the script or make the reel longer.');
+   if(sty==='caption'&&!updateSchemePreview())throw new Error('Choose more readable caption colors.');
+   const body=JSON.stringify({style:sty,lines,durationSeconds:duration,colorScheme:$('colorScheme').value,customColors:{bg:$('colorBg').value,fg:$('colorFg').value,accent:$('colorAccent').value},request_key:crypto.randomUUID()});
+   await submitRender(body,b,m);return
+  }
+  if(!S.v||S.stale)throw new Error('Record the voiceover first.');
  if(S.style&&S.style!==sty)S.segs.forEach(x=>x.img=null);
- let imgs=null;
- if(sty!=='stock'){const need=S.segs.map((x,i)=>x.img?-1:i).filter(i=>i>=0);
-  for(let k=0;k<need.length;k+=3){m.textContent='Drawing scenes… ('+Math.min(k+3,need.length)+' of '+need.length+')';
-   const ok=await Promise.all(need.slice(k,k+3).map(i=>genImg(i)));if(ok.some(z=>!z))throw new Error('Could not draw every scene. Please try again.')}
-  imgs=S.segs.map(x=>x.img);S.segs.forEach((x,i)=>thumb(i))}
+ const need=S.segs.map((x,i)=>x.assetType==='stock'?-1:(x.img?-1:i)).filter(i=>i>=0);
+ for(let k=0;k<need.length;k+=3){m.textContent='Drawing scenes… ('+Math.min(k+3,need.length)+' of '+need.length+')';
+  const ok=await Promise.all(need.slice(k,k+3).map(i=>genImg(i)));if(ok.some(z=>!z))throw new Error('Could not draw every scene. Please try again.')}
+ const assets=S.segs.map(x=>x.assetType==='stock'?{type:'stock',query:x.kw||x.vis}:{type:'image',path:x.img});
+ S.segs.forEach((x,i)=>thumb(i))
  m.textContent='Uploading voiceover…';
  const u=(await sb.auth.getUser()).data.user,bin=atob(S.v.audio),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
  const path=u.id+'/'+Date.now()+'.mp3',st=await sb.storage.from('audio').upload(path,new Blob([arr],{type:'audio/mpeg'}),{contentType:'audio/mpeg'});if(st.error)throw new Error('Upload failed: '+st.error.message);
- const body=JSON.stringify({path,words:S.v.words,images:imgs,counts:S.segs.map(x=>x.t.trim().split(/\s+/).length),visuals:S.segs.map(x=>x.kw||x.vis)});
- for(let t=1;t<=2;t++){m.textContent=t>1?'Retrying render…':'Starting render…';
-  const r=await fetch('/api/render',{method:'POST',headers:H(),body}),j=await r.json();if(!r.ok)throw new Error(j.error||'Render failed');
-  let res=null;for(let k=0;k<60;k++){await new Promise(z=>setTimeout(z,4000));const s=await(await fetch('/api/status?id='+j.id,{headers:H()})).json();m.textContent='Rendering… ('+(s.status||'working')+')';if(s.status==='done'||s.status==='failed'){res=s;break}}
-  credits();if(res&&res.status==='done'){m.textContent='';$('mv').innerHTML='<video controls playsinline style="width:100%;max-width:300px" src="'+esc(res.url)+'"></video><p><a href="'+esc(res.url)+'" target="_blank" rel="noopener">Open / download video</a></p><p class="m">Test videos carry a watermark. Want a change? Edit above and click Make video again. Drawn art is reused.</p>';b.disabled=false;return}}
- throw new Error('Render failed twice. Failed renders are not counted. Please try again later.')}
+ const requestKey=crypto.randomUUID();const body=JSON.stringify({path,words:S.v.words,assets,style:sty,character:S.character,motions:S.segs.map(x=>x.t+' '+x.vis),counts:S.segs.map(x=>x.t.trim().split(/\s+/).length),visuals:S.segs.map(x=>x.kw||x.vis),request_key:requestKey});
+ await submitRender(body,b,m)}
  catch(e){m.textContent=e.message;m.className='err'}b.disabled=false}
 </script></body></html>
 

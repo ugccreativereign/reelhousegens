@@ -1,7 +1,7 @@
 const STYLES={
- stick:'Simple hand-drawn stick figure illustration, thick black outlines, plain pale background, minimal detail, expressive stick figure characters',
- cartoon:'Flat 2D cartoon illustration, bold outlines, bright flat colors, simple shapes, clean vector look',
- minimal:'Minimal flat illustration, limited calm color palette, simple geometric shapes, lots of negative space'};
+ stick:'Hand-drawn stick-figure story illustration. One clear stick-figure character with simple line limbs, expressive pose, and one consistent accent item. Clean ink outlines, warm paper texture, detailed setting, no duplicate characters, no floating body parts',
+ anime:'Original cinematic anime and manga illustration, clearly drawn expressive character, coherent anatomy, dynamic panel framing, clean inked contours, rich cel-shaded color, atmospheric detailed background and dramatic lighting. Maintain one consistent character design and outfit across scenes. No stick figures, no photorealism, no 3D render, no copied franchise characters or named artist styles'
+};
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return res.status(405).json({error:'POST only'});
  const U=process.env.SUPABASE_URL,K=process.env.SUPABASE_ANON_KEY,O=process.env.OPENAI_API_KEY;
