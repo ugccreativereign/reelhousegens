@@ -1,13 +1,42 @@
-const SH='https://api.shotstack.io/stage';
+const SH=process.env.SHOTSTACK_MODE==='production'?'https://api.shotstack.io/edit/v1':'https://api.shotstack.io/stage';
 const CSS="p{box-sizing:border-box;margin:0 auto;max-width:600px;padding:12px 20px;border-radius:12px;background:rgba(0,0,0,.76);font-family:Arial,sans-serif;font-weight:800;font-size:48px;line-height:1.08;color:#fff;text-align:center;text-transform:uppercase;text-shadow:none;overflow-wrap:anywhere}";
-function plan(words,counts){const T=words.length,S=counts.reduce((a,b)=>a+b,0)||1;let acc=0;const idx=counts.map(c=>{const i=Math.min(T-1,Math.round(acc*T/S));acc+=c;return i});
- const b=idx.map((i,k)=>k===0?0:words[i].start);b.push(words[T-1].end+0.4);
+function plan(words,counts){
+ const T=words.length,S=counts.reduce((a,b)=>a+b,0)||1;
+ // Character-level speech alignments can place adjacent words at the same or
+ // slightly reversed timestamps. Keep the spoken order before creating clips.
+ let previousStart=-0.02;
+ const timed=words.map(word=>{
+  const rawStart=Number(word.start),rawEnd=Number(word.end);
+  const start=Math.max(0,Number.isFinite(rawStart)?rawStart:0,previousStart+0.02);
+  previousStart=start;
+  return {...word,start,end:Math.max(start+0.02,Number.isFinite(rawEnd)?rawEnd:start+0.02)};
+ });
+ const total=Math.max(timed[T-1].end,timed[T-1].start+0.3)+0.4;
+ let acc=0;
+ const idx=counts.map(c=>{const i=Math.min(T-1,Math.round(acc*T/S));acc+=c;return i});
+ const b=idx.map((i,k)=>k===0?0:timed[i].start);b.push(total);
  const scenes=b.slice(0,-1).map((s,k)=>({start:s,length:Math.max(1,b[k+1]-s)}));
- const caps=[];let g=0;while(g<T){let e=g;while(e<T-1&&e-g<2&&!/[.!?]["\u201d]?$/.test(words[e].w))e++;
-  const st=words[g].start,en=e+1<T?words[e+1].start:words[T-1].end+0.3;
-  caps.push({text:words.slice(g,e+1).map(w=>w.w).join(' ').toUpperCase(),start:st,length:Math.max(0.3,en-st)});g=e+1}
- return{scenes,caps,total:b[b.length-1]}}
-
+ const groups=[];let g=0;
+ while(g<T){
+  let e=g;
+  while(e<T-1&&e-g<2&&!/[.!?]["\u201d]?$/.test(timed[e].w))e++;
+  groups.push({text:timed.slice(g,e+1).map(w=>w.w).join(' ').toUpperCase(),start:timed[g].start});
+  g=e+1;
+ }
+ // Merge cues too close to show separately. A minimum clip length would make
+ // them overlap on the same Shotstack track.
+ const merged=[];
+ for(const cue of groups){
+  const last=merged[merged.length-1];
+  if(last&&cue.start-last.start<0.3)last.text+=' '+cue.text;
+  else merged.push({...cue});
+ }
+ const caps=merged.map((cue,i)=>{
+  const end=i+1<merged.length?merged[i+1].start-0.02:total;
+  return {...cue,length:Math.max(0.02,end-cue.start)};
+ });
+ return{scenes,caps,total}
+}
 function stickClip(scene,visual,character){
  const words=String(visual||'').toLowerCase();
  const action=/run|race|chase|escape|walk|travel/.test(words)?'walk':/celebrat|win|success|happy|joy|cheer/.test(words)?'celebrate':/think|plan|idea|wonder|remember/.test(words)?'think':/point|show|discover|find|look/.test(words)?'point':/fall|drop|fail|trip|slip/.test(words)?'recover':'gesture';
@@ -73,7 +102,7 @@ function presenterClips(lines,duration){
 }
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return res.status(405).json({error:'POST only'});
- const U=process.env.SUPABASE_URL,K=process.env.SUPABASE_ANON_KEY,SK=process.env.SHOTSTACK_API_KEY,PK=process.env.PIXABAY_API_KEY;
+ const U=process.env.SUPABASE_URL,K=process.env.SUPABASE_ANON_KEY,SK=process.env.SHOTSTACK_MODE==='production'?process.env.SHOTSTACK_PRODUCTION_API_KEY:process.env.SHOTSTACK_API_KEY,PK=process.env.PIXABAY_API_KEY;
  if(!U||!K||!SK)return res.status(500).json({error:'Video rendering is not configured yet'});
  const token=(req.headers.authorization||'').replace('Bearer ','');
  const ur=await fetch(U+'/auth/v1/user',{headers:{apikey:K,Authorization:'Bearer '+token}});
