@@ -103,7 +103,8 @@ function presenterClips(lines,duration){
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return res.status(405).json({error:'POST only'});
  const U=process.env.SUPABASE_URL,K=process.env.SUPABASE_ANON_KEY,SK=process.env.SHOTSTACK_MODE==='production'?process.env.SHOTSTACK_PRODUCTION_API_KEY:process.env.SHOTSTACK_API_KEY,PK=process.env.PIXABAY_API_KEY;
- if(!U||!K||!SK)return res.status(500).json({error:'Video rendering is not configured yet'});
+ const SR=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!U||!K||!SK||!SR)return res.status(500).json({error:'Video rendering is not configured yet'});
  const token=(req.headers.authorization||'').replace('Bearer ','');
  const ur=await fetch(U+'/auth/v1/user',{headers:{apikey:K,Authorization:'Bearer '+token}});
  if(!ur.ok)return res.status(401).json({error:'Please log in again'});
@@ -159,7 +160,7 @@ let {visuals}=req.body||{};const useImg=Array.isArray(images),useMixed=Array.isA
  if(ticket.outcome==='retry_limit_reached')return res.status(409).json({error:'This video already used its one automatic retry. Its credit was returned.'});
  const renderRowId=ticket.render_id;
  if(ticket.outcome==='already_started')return res.status(200).json({id:String(renderRowId),status:ticket.render_status||'queued'});
- const failReservation=async()=>fetch(U+'/rest/v1/renders?id=eq.'+encodeURIComponent(renderRowId),{method:'PATCH',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({status:'failed'})});
+ const failReservation=async()=>fetch(U+'/rest/v1/renders?id=eq.'+encodeURIComponent(renderRowId),{method:'PATCH',headers:{apikey:SR,Authorization:'Bearer '+SR,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({status:'failed'})});
  let id=null;
  try{
   const r=await fetch(SH+'/render',{method:'POST',headers:{'x-api-key':SK,'content-type':'application/json'},body:JSON.stringify(body)});
@@ -178,7 +179,7 @@ let {visuals}=req.body||{};const useImg=Array.isArray(images),useMixed=Array.isA
   console.error('render submit failed:',e.message);
   return res.status(202).json({id:String(renderRowId),status:'submitting',message:'The render service did not confirm the request. Your credit is temporarily held while we check.'});
  }
- const saved=await fetch(U+'/rest/v1/renders?id=eq.'+encodeURIComponent(renderRowId),{method:'PATCH',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({shotstack_id:id,status:'queued'})});
+ const saved=await fetch(U+'/rest/v1/renders?id=eq.'+encodeURIComponent(renderRowId),{method:'PATCH',headers:{apikey:SR,Authorization:'Bearer '+SR,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({shotstack_id:id,status:'queued'})});
  if(!saved.ok){
   console.error('render record update failed:',saved.status);
   return res.status(502).json({error:'The render started, but its status could not be saved. Contact support with render reference '+id+'.'});
