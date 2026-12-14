@@ -4,7 +4,8 @@ module.exports=async(req,res)=>{
  res.setHeader('Pragma','no-cache');
  res.setHeader('Expires','0');
  const U=process.env.SUPABASE_URL,K=process.env.SUPABASE_ANON_KEY,SK=process.env.SHOTSTACK_MODE==='production'?process.env.SHOTSTACK_PRODUCTION_API_KEY:process.env.SHOTSTACK_API_KEY,SH=process.env.SHOTSTACK_MODE==='production'?'https://api.shotstack.io/edit/v1':'https://api.shotstack.io/stage';
- if(!U||!K||!SK)return res.status(500).json({error:'Not configured'});
+ const SR=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!U||!K||!SK||!SR)return res.status(500).json({error:'Not configured'});
  const token=(req.headers.authorization||'').replace('Bearer ','');
  const ur=await fetch(U+'/auth/v1/user',{headers:{apikey:K,Authorization:'Bearer '+token}});
  if(!ur.ok)return res.status(401).json({error:'Please log in again'});
@@ -23,7 +24,7 @@ module.exports=async(req,res)=>{
   const d=await r.json();const x=d.response||{};
   if(!r.ok)return res.status(502).json({error:'Could not check render status'});
   if(x.status==='done'||x.status==='failed'){
-   const saved=await fetch(U+'/rest/v1/renders?id=eq.'+encodeURIComponent(row.id),{method:'PATCH',headers:{apikey:K,Authorization:'Bearer '+token,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({status:x.status})});
+   const saved=await fetch(U+'/rest/v1/renders?id=eq.'+encodeURIComponent(row.id),{method:'PATCH',headers:{apikey:SR,Authorization:'Bearer '+SR,'content-type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({status:x.status})});
    if(!saved.ok){console.error('render status save failed:',saved.status);return res.status(502).json({error:'Could not save the final render status'})}
    if(x.status==='failed'&&row.status!=='failed'){alertZ('Render failed: '+row.shotstack_id);console.error('render failed:',JSON.stringify(x.error||'').slice(0,300))}
   }
