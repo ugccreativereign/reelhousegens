@@ -1,5 +1,4 @@
 const SH=process.env.SHOTSTACK_MODE==='production'?'https://api.shotstack.io/edit/v1':'https://api.shotstack.io/stage';
-const CSS="p{box-sizing:border-box;margin:0 auto;max-width:600px;padding:12px 20px;border-radius:12px;background:rgba(0,0,0,.76);font-family:Arial,sans-serif;font-weight:800;font-size:48px;line-height:1.08;color:#fff;text-align:center;text-transform:uppercase;text-shadow:none;overflow-wrap:anywhere}";
 function plan(words,counts){
  const T=words.length,S=counts.reduce((a,b)=>a+b,0)||1;
  // Character-level speech alignments can place adjacent words at the same or
@@ -36,6 +35,17 @@ function plan(words,counts){
   return {...cue,length:Math.max(0.02,end-cue.start)};
  });
  return{scenes,caps,total}
+}
+function captionTrack(caps,total){
+ // One HTML5 layer owns every cue. Separate Shotstack HTML clips can briefly
+ // show together at their boundary, making words appear doubled.
+ const html='<div class="caption-wrap">'+caps.map((cue,i)=>'<p id="cue'+i+'" class="cue">'+escapeHtml(cue.text)+'</p>').join('')+'</div>';
+ const css='html,body{margin:0;width:640px;height:260px;overflow:hidden;background:transparent}.caption-wrap{position:relative;width:640px;height:260px}.cue{position:absolute;bottom:0;left:0;right:0;box-sizing:border-box;margin:0 auto;max-width:600px;padding:12px 20px;border-radius:12px;background:rgba(0,0,0,.76);font-family:Arial,sans-serif;font-weight:800;font-size:48px;line-height:1.08;color:#fff;text-align:center;text-transform:uppercase;overflow-wrap:anywhere;opacity:0;visibility:hidden}';
+ const js='const tl=gsap.timeline();'+caps.map((cue,i)=>{
+  const start=Number(cue.start.toFixed(3)),end=Number((cue.start+cue.length).toFixed(3));
+  return 'tl.set("#cue'+i+'",{autoAlpha:1},'+start+');tl.set("#cue'+i+'",{autoAlpha:0},'+end+');'
+ }).join('');
+ return {clips:[{asset:{type:'html5',html,css,js},start:0,length:total,width:640,height:260,position:'bottom',offset:{y:0.15}}]};
 }
 function stickClip(scene,visual,character){
  const words=String(visual||'').toLowerCase();
@@ -144,7 +154,7 @@ let {visuals}=req.body||{};const useImg=Array.isArray(images),useMixed=Array.isA
  // Scene images already contain the recurring stick figure. Do not composite a second actor over them.
  const figures=[];
  const tracks=[
-  {clips:p.caps.map(c=>({asset:{type:'html',html:'<p>'+c.text.replace(/[<>&]/g,'')+'</p>',css:CSS,width:640,height:260},start:c.start,length:c.length,position:'bottom',offset:{y:0.15}}))},
+  captionTrack(p.caps,p.total),
   ...(figures.length?[{clips:figures}]:[]),
   {clips:sceneClips},
   {clips:[{asset:{type:'audio',src:audio},start:0,length:p.total}]}
@@ -187,6 +197,7 @@ let {visuals}=req.body||{};const useImg=Array.isArray(images),useMixed=Array.isA
  res.status(200).json({id:String(renderRowId)});
 };
 module.exports.plan=plan;
+module.exports.captionTrack=captionTrack;
 module.exports.captionClips=captionClips;
 module.exports.captionPalette=captionPalette;
 module.exports.presenterClips=presenterClips;
