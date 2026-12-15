@@ -8,8 +8,9 @@ module.exports=async(req,res)=>{
  const token=(req.headers.authorization||'').replace('Bearer ','');
  const ur=await fetch(U+'/auth/v1/user',{headers:{apikey:K,Authorization:'Bearer '+token}});
  if(!ur.ok)return res.status(401).json({error:'Please log in again'});
- const text=String((req.body||{}).text||'').replace(/\s+/g,' ').trim().slice(0,900);
+ const text=String((req.body||{}).text||'').replace(/\s+/g,' ').trim();
  if(text.length<20)return res.status(400).json({error:'Script is too short'});
+ if(text.length>2200)return res.status(400).json({error:'Script is too long for one voiceover (2,200 characters). Shorten it before recording.'});
  const voice=String((req.body||{}).voice_id||process.env.ELEVENLABS_VOICE_ID||'21m00Tcm4TlvDq8ikWAM').trim();
  if(!/^[A-Za-z0-9_-]{5,64}$/.test(voice))return res.status(400).json({error:'Choose a valid voice'});
  const since=new Date(Date.now()-864e5).toISOString();
