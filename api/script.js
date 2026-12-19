@@ -40,7 +40,7 @@ Rules: target ${visualStyle==='caption'||visualStyle==='presenter'?Math.max(12,M
  let out=null,why='';
  for(let i=0;i<2&&!out;i++){
   try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':A,'anthropic-version':'2023-06-01'},
-   body:JSON.stringify({model:process.env.MODEL||'claude-sonnet-5-5',max_tokens:2500,messages:[{role:'user',content:prompt}]})});
+   body:JSON.stringify({model:process.env.MODEL||'claude-sonnet-5-5',max_tokens:6000,messages:[{role:'user',content:prompt}]})});
    const d=await r.json();
    const text=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
    out=parse(text);
